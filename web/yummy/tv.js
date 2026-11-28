@@ -61,7 +61,7 @@ function addEpisode(list,video){
   }
   list.push(video);
 }
-var playRetryTimer, cvhNoticeTimer, exitTimer, playRequested=true;
+var playRetryTimer, cvhNoticeTimer, playRequested=true;
 function stopStartupTimer(){
   clearTimeout(playRetryTimer);
 }
@@ -74,19 +74,12 @@ function retryPlay(frame,attempt){
   var maxRetries=isCvhSource()?12:4;
   if(attempt<maxRetries)playRetryTimer=setTimeout(function(){retryPlay(frame,attempt+1)},1500);
 }
-function showExitButton(){
-  var screen=$('screen');
-  if(screen.hidden)return;
-  screen.classList.add('show-exit');
-  clearTimeout(exitTimer);
-  exitTimer=setTimeout(function(){screen.classList.remove('show-exit')},2500);
-}
-function play(v){var url=safeUrl(v.iframe_url);if(!url){message('Нет доступной ссылки плеера');return}current=v;view='player';stopStartupTimer();clearTimeout(cvhNoticeTimer);playRequested=true;position=0;duration=0;paused=true;playerOrigin=origin(url);isKodik=/^https:\/\/(?:[a-z0-9-]+\.)?(?:kodikplayer\.com|kodik\.info|kodik\.biz)$/.test(playerOrigin);isCvh=(Number(v.data&&v.data.player_id)===3||Number(v.data&&v.data.player_id)===8)&&playerOrigin==='https://ru.yummyani.me';isAksor=Number(v.data&&v.data.player_id)===1&&playerOrigin==='https://player.aksor.tv';$('frameHolder').textContent='';var f=document.createElement('iframe');f.id='player';f.title='Видео';f.tabIndex=0;f.setAttribute('allow','autoplay; fullscreen; encrypted-media; picture-in-picture');f.setAttribute('allowfullscreen','');f.src=url;f.onload=function(){if(f!==$('player'))return;if(playRequested&&(isKodik||isCvh||isAksor))startRemotePlay()};$('frameHolder').appendChild(f);$('screen').hidden=false;document.body.classList.add('playing');$('screen').focus();showExitButton();
+function play(v){var url=safeUrl(v.iframe_url);if(!url){message('Нет доступной ссылки плеера');return}if(view!=='player'&&window.history.pushState)window.history.pushState({yummyPlayer:true},'');current=v;view='player';stopStartupTimer();clearTimeout(cvhNoticeTimer);playRequested=true;position=0;duration=0;paused=true;playerOrigin=origin(url);isKodik=/^https:\/\/(?:[a-z0-9-]+\.)?(?:kodikplayer\.com|kodik\.info|kodik\.biz)$/.test(playerOrigin);isCvh=(Number(v.data&&v.data.player_id)===3||Number(v.data&&v.data.player_id)===8)&&playerOrigin==='https://ru.yummyani.me';isAksor=Number(v.data&&v.data.player_id)===1&&playerOrigin==='https://player.aksor.tv';$('frameHolder').textContent='';var f=document.createElement('iframe');f.id='player';f.title='Видео';f.tabIndex=0;f.setAttribute('allow','autoplay; fullscreen; encrypted-media; picture-in-picture');f.setAttribute('allowfullscreen','');f.src=url;f.onload=function(){if(f!==$('player'))return;if(playRequested&&(isKodik||isCvh||isAksor))startRemotePlay()};$('frameHolder').appendChild(f);$('screen').hidden=false;document.body.classList.add('playing');$('screen').focus();
   $('cvhNotice').hidden=true;
   if(isCvhSource())cvhNoticeTimer=setTimeout(function(){
     if(view==='player'&&$('player')===f&&playRequested&&position<1)$('cvhNotice').hidden=false;
   },20000)}
-function closePlayer(){clearTimeout(exitTimer);$('screen').classList.remove('show-exit');clearTimeout(cvhNoticeTimer);$('cvhNotice').hidden=true;stopStartupTimer();$('frameHolder').textContent='';$('screen').hidden=true;document.body.classList.remove('playing');if(document.fullscreenElement&&document.exitFullscreen){var p=document.exitFullscreen();if(p&&p.catch)p.catch(function(){})}renderEpisodes();var bs=$('grid').querySelectorAll('button'),i=group.videos.findIndex(function(v){return String(v.number)===String(current.number)});if(bs[i])bs[i].focus()}
+function closePlayer(){if(window.history.state&&window.history.state.yummyPlayer)window.history.back();clearTimeout(cvhNoticeTimer);$('cvhNotice').hidden=true;stopStartupTimer();$('frameHolder').textContent='';$('screen').hidden=true;document.body.classList.remove('playing');if(document.fullscreenElement&&document.exitFullscreen){var p=document.exitFullscreen();if(p&&p.catch)p.catch(function(){})}renderEpisodes();var bs=$('grid').querySelectorAll('button'),i=group.videos.findIndex(function(v){return String(v.number)===String(current.number)});if(bs[i])bs[i].focus()}
 function back(){if(view==='player'){closePlayer();return}if(pending){++requestId;pending.abort();pending=null;busy=false}if(view==='alternatives'){renderEpisodes();return}if(view==='episodes'){renderVoices();return}if(view==='voices'){renderPlayers();return}if(view==='players'){view='catalog';renderCards();var bs=$('grid').querySelectorAll('button');if(bs[catalogFocus])bs[catalogFocus].focus();return}if(window.history.length>1)window.history.back()}
 function toggleRemotePlay(){
   if(paused)startRemotePlay();
@@ -104,7 +97,7 @@ function pauseRemotePlay(){
 }
 function seek(delta){command('seek',{seconds:Math.max(0,duration?Math.min(duration,position+delta):position+delta)})}
 function move(key){var root=document,all=root.querySelectorAll('button,input,#synopsis'),list=[],active=document.activeElement,i;for(i=0;i<all.length;i++)if(!all[i].disabled&&all[i].offsetWidth>0&&all[i].offsetHeight>0)list.push(all[i]);if(!list.length)return;var a=active&&active.getBoundingClientRect(),best=null,score=Infinity;if(a&&list.indexOf(active)>=0){var ax=a.left+a.width/2,ay=a.top+a.height/2;list.forEach(function(b){if(b===active)return;var r=b.getBoundingClientRect(),dx=r.left+r.width/2-ax,dy=r.top+r.height/2-ay,primary=(key===37?-dx:key===39?dx:key===38?-dy:dy),cross=(key===37||key===39)?Math.abs(dy):Math.abs(dx);if(primary<5)return;var s=primary+cross*3;if(s<score){score=s;best=b}})}else best=list[0];if(best){best.focus();if(view!=='player')best.scrollIntoView({block:'nearest'})}}
-document.addEventListener('keydown',function(e){var k=e.keyCode;if(e.target.tagName==='INPUT'){if(k===40){e.preventDefault();focusFirst()}else if(k===27||k===461||k===10009||e.key==='GoBack'){e.preventDefault();$('catalog').focus()}return}if(k===8||k===27||k===461||k===10009||e.key==='GoBack'){e.preventDefault();back();return}if(view==='player'){
+document.addEventListener('keydown',function(e){var k=e.keyCode;if(e.target.tagName==='INPUT'){if(k===40){e.preventDefault();focusFirst()}else if(k===27||k===461||k===10009||(e.key==='GoBack'||e.key==='BrowserBack')){e.preventDefault();$('catalog').focus()}return}if(k===8||k===27||k===461||k===10009||(e.key==='GoBack'||e.key==='BrowserBack')){e.preventDefault();back();return}if(view==='player'){
   if(k===13&&e.target.tagName!=='BUTTON'){
   e.preventDefault();
   if(isKodik||isCvh||isAksor){
@@ -113,10 +106,10 @@ document.addEventListener('keydown',function(e){var k=e.keyCode;if(e.target.tagN
   return;
 }if(k>=37&&k<=40){
   e.preventDefault();
-  if(k===38)($('cvhNotice').hidden?$('exitPlayer'):$('cvhRetry')).focus();
+  if(k===38)($('cvhNotice').hidden?$('screen'):$('cvhRetry')).focus();
   else if(k===40)$('player').focus();
   else if(!$('cvhNotice').hidden&&(e.target===$('cvhRetry')||e.target===$('cvhSources')))(k===37?$('cvhRetry'):$('cvhSources')).focus();
-  else if(e.target!==$('exitPlayer'))seek(k===37?-10:10);
+  else seek(k===37?-10:10);
   return;
 }if(k===19||k===413||e.key==='Pause'||e.key==='MediaPause'||e.key==='MediaStop'){
   e.preventDefault();pauseRemotePlay();return
@@ -142,8 +135,8 @@ $('random').onclick=function(){
     else message('Не удалось выбрать случайное аниме');
   });
 };
-$('back').onclick=back;$('catalog').onclick=function(){if(view==='player')closePlayer();catalogMode='catalog';$('query').value='';catalog(true)};$('searchForm').onsubmit=function(e){e.preventDefault();catalogMode='catalog';catalog(true)};$('more').onclick=function(){catalog(false)};$('exitPlayer').onclick=closePlayer;
-$('screen').addEventListener('mousemove',showExitButton);
+$('back').onclick=back;$('catalog').onclick=function(){if(view==='player')closePlayer();catalogMode='catalog';$('query').value='';catalog(true)};$('searchForm').onsubmit=function(e){e.preventDefault();catalogMode='catalog';catalog(true)};$('more').onclick=function(){catalog(false)};
+window.addEventListener('popstate',function(){if(view==='player'&&!(window.history.state&&window.history.state.yummyPlayer))closePlayer()});
 $('cvhRetry').onclick=function(){if(view==='player'&&isCvhSource())play(current)};
 $('cvhSources').onclick=function(){
   var episode=String(current.number), preferredVoice=group.voice, alternatives=[];
