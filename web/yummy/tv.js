@@ -9,20 +9,28 @@ function safeUrl(raw){if(typeof raw!=='string')return '';var a=document.createEl
 function origin(url){var a=document.createElement('a');a.href=url;return a.protocol+'//'+a.host}
 function request(path,done){var id=++requestId;if(pending)pending.abort();var x=new XMLHttpRequest();pending=x;busy=true;message('Загрузка…');x.open('GET',API+path,true);x.timeout=15000;x.onload=function(){if(id!==requestId)return;busy=false;pending=null;var j;try{j=JSON.parse(x.responseText)}catch(e){message('Сервис вернул неверный ответ. Повторите попытку.');return}if(x.status<200||x.status>=300||!j.response){message(x.status===401||x.status===403?'API ограничил доступ. Для подключения потребуется публичный токен приложения YummyAnime.':'Ошибка сервиса '+x.status+'. Повторите попытку.');return}done(j.response)};x.onerror=x.ontimeout=function(){if(id!==requestId)return;busy=false;pending=null;message('Не удалось связаться с YummyAnime. Повторите поиск или откройте каталог.');};x.send()}
 function loadPoster(img,poster,onMissing){
-  var urls=[];
+  if(img._posterCancel)img._posterCancel();
+  var urls=[],timer=null,index=0,attempt=0,finished=false;
   poster=poster||{};
-  ['fullsize','big','medium','small'].forEach(function(size){
-    var url=safeUrl(poster[size]);
-    if(url&&urls.indexOf(url)<0)urls.push(url);
-  });
-  var index=0;
+  function add(url){if(url&&urls.indexOf(url)<0)urls.push(url)}
+  var cache=window.YUMMY_POSTERS||{};
+  var full=safeUrl(poster.fullsize);
+  if(cache[full])add(cache[full]);
+  add(full);
+  ['big','medium','small'].forEach(function(size){add(safeUrl(poster[size]))});
+  img.style.visibility='';
+  function cancel(){finished=true;clearTimeout(timer);img.onload=img.onerror=null}
+  img._posterCancel=cancel;
   function next(){
-    if(index<urls.length){img.src=urls[index++];return}
-    img.onerror=null;
-    img.removeAttribute('src');
-    onMissing();
+    if(finished)return;
+    clearTimeout(timer);
+    var token=++attempt;
+    if(index>=urls.length){cancel();img.removeAttribute('src');onMissing();return}
+    img.onload=function(){if(token!==attempt||finished)return;cancel()};
+    img.onerror=function(){if(token!==attempt||finished)return;next()};
+    timer=setTimeout(function(){if(token===attempt&&!finished)next()},6000);
+    img.src=urls[index++];
   }
-  img.onerror=next;
   next();
 }
 function renderCards(){resetGrid(catalogMode==='top'?'Топ-100':$('query').value?'Результаты поиска':'Каталог');items.forEach(function(r,i){var b=button('',function(){catalogFocus=i;openRelease(r.anime_url)},'card'),img=document.createElement('img'),label=document.createElement('span');img.alt='';loadPoster(img,r.poster,function(){img.style.visibility='hidden'});label.textContent=r.title;b.appendChild(img);b.appendChild(label);if(r.year){var year=document.createElement('span');year.className='card-year';year.textContent=r.year;b.appendChild(year)}var score=ratingText(r);if(score){var badge=document.createElement('strong');badge.className='score';badge.textContent=score;b.appendChild(badge)}});$('more').hidden=items.length===0||offset%limit!==0||(catalogMode==='top'&&offset>=100);message(items.length?'Загружено: '+items.length:'Ничего не найдено')}
