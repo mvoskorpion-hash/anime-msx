@@ -27,3 +27,7 @@
 Fixed startup stopping on an early player_play event, before content starts moving. CVH now retries play for up to 60 seconds until time reaches 1 second; manual Pause cancels retries. Commands start without waiting for iframe load (which can be delayed by third-party resources).
 
 Real Chrome check: Black Clover 2 (anime_id=61967), episode 1, seven of eight CVH voices progressed to 12–27 seconds without key presses. SHIZA Project remained at readyState=0 with a failed CDN request; source availability remains outside this client. Mock checks cover early play, delayed readiness, manual Pause, confirmed progress, retry/alternative source and five player regressions. Physical Philips SAPHI playback is not yet verified.
+
+## CVH v44 — 2026-11-29
+
+Physical Philips feedback: immediate black screen, no audio, startup notice after timeout. v43 did not resolve that device failure. Added a 20-second recovery: try the same episode and exact voice in another player (prefer Kodik, then Aksor). If no matching voice exists, show alternatives for that episode; if no alternatives exist, retain explicit CVH retry. Switching is announced on screen. Manual Pause, confirmed progress and Back prevent automatic switching. Six mocked recovery checks passed, including source choice, episode preservation and history/focus. This is fallback recovery, not a confirmed repair of the external CVH player on SAPHI.

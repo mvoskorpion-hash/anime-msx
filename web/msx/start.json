@@ -1,5 +1,5 @@
 {
   "name": "Аниме",
-  "version": "1.0.61",
+  "version": "1.0.62",
   "parameter": "content:https://mvoskorpion-hash.github.io/anime-msx/msx/content.json"
 }
