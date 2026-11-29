@@ -21,3 +21,9 @@
 | VK | Страница iframe загрузилась (HTTP 200), но воспроизведение за время проверки не подтвердилось. Доступный протокол управления подключён, требуется дополнительная проверка запуска. |
 
 Физический Philips SAPHI в этой проверке не участвовал. Совместимость декодирования, звука и длительного воспроизведения на телевизоре пока не подтверждена. Реклама и ограничения источников сохраняются.
+
+## CVH v43 — 2026-11-29
+
+Fixed startup stopping on an early player_play event, before content starts moving. CVH now retries play for up to 60 seconds until time reaches 1 second; manual Pause cancels retries. Commands start without waiting for iframe load (which can be delayed by third-party resources).
+
+Real Chrome check: Black Clover 2 (anime_id=61967), episode 1, seven of eight CVH voices progressed to 12–27 seconds without key presses. SHIZA Project remained at readyState=0 with a failed CDN request; source availability remains outside this client. Mock checks cover early play, delayed readiness, manual Pause, confirmed progress, retry/alternative source and five player regressions. Physical Philips SAPHI playback is not yet verified.

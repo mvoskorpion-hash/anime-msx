@@ -90,13 +90,15 @@ function stopStartupTimer(){
 function isCvhSource(){
   return isCvh&&current&&Number(current.data.player_id)===3;
 }
+// CVH can emit play before replacing its initial paused video. Wait for real progress.
 function retryPlay(frame,attempt){
-  if(frame!==$('player')||view!=='player'||!playRequested||(attempt>0&&!paused))return;
+  if(frame!==$('player')||view!=='player'||!playRequested||(attempt>0&&!paused&&(!isCvhSource()||position>=1)))return;
   command('play');
-  var maxRetries=isCvhSource()?12:4;
+  var maxRetries=isCvhSource()?40:4;
   if(attempt<maxRetries)playRetryTimer=setTimeout(function(){retryPlay(frame,attempt+1)},1500);
 }
 function play(v){var url=safeUrl(v.iframe_url);if(!url){message('Нет доступной ссылки плеера');return}if(view!=='player'&&window.history.pushState)window.history.pushState({yummyPlayer:true},'');current=v;view='player';stopStartupTimer();clearTimeout(cvhNoticeTimer);playRequested=true;position=0;duration=0;paused=true;playerOrigin=origin(url);isKodik=/^https:\/\/(?:[a-z0-9-]+\.)?(?:kodikplayer\.com|kodik\.info|kodik\.biz)$/.test(playerOrigin);isCvh=(Number(v.data&&v.data.player_id)===3||Number(v.data&&v.data.player_id)===8)&&playerOrigin==='https://ru.yummyani.me';isAksor=Number(v.data&&v.data.player_id)===1&&playerOrigin==='https://player.aksor.tv';$('frameHolder').textContent='';var f=document.createElement('iframe');f.id='player';f.title='Видео';f.tabIndex=0;f.setAttribute('allow','autoplay; fullscreen; encrypted-media; picture-in-picture');f.setAttribute('allowfullscreen','');f.src=url;f.onload=function(){if(f!==$('player'))return;if(playRequested&&(isKodik||isCvh||isAksor))startRemotePlay()};$('frameHolder').appendChild(f);$('screen').hidden=false;document.body.classList.add('playing');$('screen').focus();
+  if(isCvhSource())startRemotePlay();
   $('cvhNotice').hidden=true;
   if(isCvhSource())cvhNoticeTimer=setTimeout(function(){
     if(view==='player'&&$('player')===f&&playRequested&&position<1)$('cvhNotice').hidden=false;
@@ -149,7 +151,7 @@ if(k===415||k===179||k===10252||e.key==='MediaPlay'||e.key==='MediaPlayPause'){
   var canScroll=k===38?synopsis.scrollTop>0:synopsis.scrollTop+synopsis.clientHeight<synopsis.scrollHeight-1;
   if(canScroll){e.preventDefault();synopsis.scrollTop+=(k===38?-1:1)*Math.max(36,Math.floor(synopsis.clientHeight*.65));return}
 }if(k>=37&&k<=40){e.preventDefault();move(k)}else if(k===13&&e.target.tagName==='BUTTON'){e.preventDefault();e.target.click()}});
-window.addEventListener('message',function(e){var f=$('player');if(!f||e.source!==f.contentWindow||e.origin!==playerOrigin||!e.data||typeof e.data!=='object')return;var d=e.data;if((isCvh||isAksor)&&typeof d.key==='string'&&d.key.indexOf('player_')===0)d={key:'kodik_'+d.key,value:d.value};if(d.key==='kodik_player_time_update'&&typeof d.value==='number'){position=d.value;if(position>0){stopStartupTimer();paused=false;}if(position>=1){clearTimeout(cvhNoticeTimer);$('cvhNotice').hidden=true;}}else if(d.key==='kodik_player_duration_update'&&typeof d.value==='number')duration=d.value;else if(d.key==='kodik_player_play'||d.key==='kodik_player_video_started'){stopStartupTimer();paused=false}else if(d.key==='kodik_player_pause'){paused=true}});
+window.addEventListener('message',function(e){var f=$('player');if(!f||e.source!==f.contentWindow||e.origin!==playerOrigin||!e.data||typeof e.data!=='object')return;var d=e.data;if((isCvh||isAksor)&&typeof d.key==='string'&&d.key.indexOf('player_')===0)d={key:'kodik_'+d.key,value:d.value};if(d.key==='kodik_player_time_update'&&typeof d.value==='number'){position=d.value;if(position>0){if(!isCvhSource()||position>=1)stopStartupTimer();paused=false;}if(position>=1){clearTimeout(cvhNoticeTimer);$('cvhNotice').hidden=true;}}else if(d.key==='kodik_player_duration_update'&&typeof d.value==='number')duration=d.value;else if(d.key==='kodik_player_play'||d.key==='kodik_player_video_started'){if(!isCvhSource()||position>=1)stopStartupTimer();paused=false}else if(d.key==='kodik_player_pause'){paused=true}});
 $('top').onclick=function(){catalogMode='top';$('query').value='';catalog(true)};
 $('random').onclick=function(){
   request('/anime?limit=1&sort=random',function(list){
