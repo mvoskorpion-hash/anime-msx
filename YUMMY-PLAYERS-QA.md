@@ -31,3 +31,7 @@ Real Chrome check: Black Clover 2 (anime_id=61967), episode 1, seven of eight CV
 ## CVH v44 — 2026-11-29
 
 Physical Philips feedback: immediate black screen, no audio, startup notice after timeout. v43 did not resolve that device failure. Added a 20-second recovery: try the same episode and exact voice in another player (prefer Kodik, then Aksor). If no matching voice exists, show alternatives for that episode; if no alternatives exist, retain explicit CVH retry. Switching is announced on screen. Manual Pause, confirmed progress and Back prevent automatic switching. Six mocked recovery checks passed, including source choice, episode preservation and history/focus. This is fallback recovery, not a confirmed repair of the external CVH player on SAPHI.
+
+## CVH v45 — 2026-12-02
+
+По запросу пользователя CVH открывается как обычный встроенный плеер: исходный iframe URL, фокус внутри iframe, без команд Play/Pause/Seek со стороны приложения. Удалены повторные попытки, таймаут CVH и автоматическое переключение источника. VK, Kodik и Aksor сохраняют свои адаптеры. Проверены отсутствие команд и замены iframe на протяжении 100 секунд виртуального времени, нативный Enter на элементе iframe, Back с восстановлением серии и регрессии остальных четырёх плееров. Проверки выполнены в Chrome; результат на Philips не подтверждён. Собственная оболочка поставщика и её ограничения сохраняются.

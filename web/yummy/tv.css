@@ -59,7 +59,4 @@ header{flex-wrap:wrap}header nav{display:flex;flex-wrap:wrap;gap:10px}@media(max
 @media(max-width:600px){#grid.voice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 
-#cvhNotice{position:absolute;z-index:2;left:4%;right:4%;bottom:4%;padding:12px;background:#242225;border-radius:8px}#cvhNotice p{margin:0 0 8px}
-#cvhNotice button{margin:4px 6px 0 0;max-width:100%;white-space:normal;text-align:left}
 
-#sourceNotice{position:absolute;z-index:2;left:4%;right:4%;top:4%;margin:0;padding:12px;background:#242225;color:#fff;border-radius:8px}
