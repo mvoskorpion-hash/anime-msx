@@ -60,3 +60,25 @@ header{flex-wrap:wrap}header nav{display:flex;flex-wrap:wrap;gap:10px}@media(max
 
 
 
+
+/* YummyAnime TV theme */
+html,body{background:#101323;color:#fff7e8}
+header{background:#101323;border-bottom:1px solid #39374c;gap:12px}
+header img{width:40px;height:40px;margin-right:4px}
+header h1{margin-right:8px}
+header nav{width:auto;padding:5px;border:1px solid #39374c;border-radius:12px;background:#181b2d}
+header nav button{background:transparent;white-space:nowrap}
+header nav button[aria-pressed="true"]{background:#462c45;color:#ffd2da}
+button,input,.card{background:#202238}
+button:focus,input:focus{outline-color:#ffb5c1}
+#searchForm button,#featuredOpen{background:#ffacba;color:#22172b;font-weight:bold}
+#status,#description{color:#d4c6dc}
+#status{margin:8px 0}
+.card,#releaseCard{border:1px solid #41415b;background:#202238}
+#featured{position:relative;overflow:hidden;display:flex;align-items:center;min-height:205px;padding:22px 5%;margin:12px 0 24px;border:1px solid #585269;border-radius:18px;background:#202038}
+#featuredPoster{position:absolute;right:0;top:0;width:66%;height:100%;object-fit:cover;object-position:center 34%}
+#featured:after{content:'';position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(90deg,#202038 29%,rgba(32,32,56,.94) 42%,rgba(32,32,56,.12) 100%);pointer-events:none}
+.featured-copy{position:relative;z-index:1;max-width:75%}
+.featured-copy p{margin:0;color:#ffc3cd;font-size:.65em;font-weight:bold;letter-spacing:.15em;text-transform:uppercase}
+#featuredTitle{font-size:2em;margin:10px 0 16px;line-height:1.08}
+@media(max-width:767px){header nav{width:100%}header nav button{flex:1 1 auto}#featured{min-height:160px;padding:18px 5%}#featuredTitle{font-size:1.55em}}
