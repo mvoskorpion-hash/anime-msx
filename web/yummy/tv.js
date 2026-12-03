@@ -68,6 +68,11 @@ chosenPlayer.groups.forEach(function(g){
   choice.appendChild(name);choice.appendChild(document.createTextNode(' '));choice.appendChild(count);
 });message('Выберите озвучку');focusChoice(chosenPlayer.groups.indexOf(group))}
 function renderEpisodes(){view='episodes';resetGrid(release.title);$('description').textContent=group.key;group.videos.sort(function(a,b){return Number(a.index||a.number)-Number(b.index||b.number)}).forEach(function(v){button('Серия '+v.number,function(){play(v)},'choice episode')});message('Выберите серию');focusFirst()}
+function playerUrl(video){
+  var url=safeUrl(video.iframe_url),a=document.createElement('a');a.href=url;
+  if(Number(video.data&&video.data.player_id)===3&&a.hostname==='ru.yummyani.me'&&a.pathname==='/iframeCVH.html')return 'cvh-compat/'+a.search;
+  return url;
+}
 function command(method,extra){if(isCvhSource())return;if(!isKodik&&!isCvh&&!isAksor)return;var value={method:method};if(extra)Object.keys(extra).forEach(function(k){value[k]=extra[k]});var f=$('player');if(f&&f.contentWindow)f.contentWindow.postMessage(isAksor?(method==='volume'?{key:'player_set_volume',value:{volume:value.volume,muted:value.volume===0}}:method==='seek'?{key:'player_seek',value:value.seconds}:{key:method==='play'?'player_play':'player_pause'}):isCvh?value:{key:'kodik_player_api',value:value},playerOrigin)}
 
 function declaredHeight(video){
@@ -97,7 +102,7 @@ function retryPlay(frame,attempt){
   var maxRetries=4;
   if(attempt<maxRetries)playRetryTimer=setTimeout(function(){retryPlay(frame,attempt+1)},1500);
 }
-function play(v){var url=safeUrl(v.iframe_url);if(!url){message('Нет доступной ссылки плеера');return}if(view!=='player'&&window.history.pushState)window.history.pushState({yummyPlayer:true},'');current=v;view='player';stopStartupTimer();playRequested=true;position=0;duration=0;paused=true;playerOrigin=origin(url);isKodik=/^https:\/\/(?:[a-z0-9-]+\.)?(?:kodikplayer\.com|kodik\.info|kodik\.biz)$/.test(playerOrigin);isCvh=(Number(v.data&&v.data.player_id)===3||Number(v.data&&v.data.player_id)===8)&&playerOrigin==='https://ru.yummyani.me';isAksor=Number(v.data&&v.data.player_id)===1&&playerOrigin==='https://player.aksor.tv';$('frameHolder').textContent='';var f=document.createElement('iframe');f.id='player';f.title='Видео';f.tabIndex=0;f.setAttribute('allow','autoplay; fullscreen; encrypted-media; picture-in-picture');f.setAttribute('allowfullscreen','');f.src=url;f.onload=function(){if(f!==$('player'))return;if(isCvhSource()){f.focus();return}if(playRequested&&(isKodik||isCvh||isAksor))startRemotePlay()};$('frameHolder').appendChild(f);$('screen').hidden=false;document.body.classList.add('playing');$('screen').focus();
+function play(v){var url=playerUrl(v);if(!url){message('Нет доступной ссылки плеера');return}if(view!=='player'&&window.history.pushState)window.history.pushState({yummyPlayer:true},'');current=v;view='player';stopStartupTimer();playRequested=true;position=0;duration=0;paused=true;playerOrigin=origin(url);isKodik=/^https:\/\/(?:[a-z0-9-]+\.)?(?:kodikplayer\.com|kodik\.info|kodik\.biz)$/.test(playerOrigin);isCvh=(Number(v.data&&v.data.player_id)===3||Number(v.data&&v.data.player_id)===8)&&(playerOrigin==='https://ru.yummyani.me'||Number(v.data&&v.data.player_id)===3&&playerOrigin===origin(location.href));isAksor=Number(v.data&&v.data.player_id)===1&&playerOrigin==='https://player.aksor.tv';$('frameHolder').textContent='';var f=document.createElement('iframe');f.id='player';f.title='Видео';f.tabIndex=0;f.setAttribute('allow','autoplay; fullscreen; encrypted-media; picture-in-picture');f.setAttribute('allowfullscreen','');f.src=url;f.onload=function(){if(f!==$('player'))return;if(isCvhSource()){f.focus();return}if(playRequested&&(isKodik||isCvh||isAksor))startRemotePlay()};$('frameHolder').appendChild(f);$('screen').hidden=false;document.body.classList.add('playing');$('screen').focus();
   if(isCvhSource())f.focus();
 }
 function closePlayer(){if(window.history.state&&window.history.state.yummyPlayer)window.history.back();stopStartupTimer();$('frameHolder').textContent='';$('screen').hidden=true;document.body.classList.remove('playing');if(document.fullscreenElement&&document.exitFullscreen){var p=document.exitFullscreen();if(p&&p.catch)p.catch(function(){})}renderEpisodes();var bs=$('grid').querySelectorAll('button'),i=group.videos.findIndex(function(v){return String(v.number)===String(current.number)});if(bs[i])bs[i].focus()}
@@ -148,7 +153,7 @@ if(k===415||k===179||k===10252||e.key==='MediaPlay'||e.key==='MediaPlayPause'){
   var canScroll=k===38?synopsis.scrollTop>0:synopsis.scrollTop+synopsis.clientHeight<synopsis.scrollHeight-1;
   if(canScroll){e.preventDefault();synopsis.scrollTop+=(k===38?-1:1)*Math.max(36,Math.floor(synopsis.clientHeight*.65));return}
 }if(k>=37&&k<=40){e.preventDefault();move(k)}else if(k===13&&e.target.tagName==='BUTTON'){e.preventDefault();e.target.click()}});
-window.addEventListener('message',function(e){var f=$('player');if(!f||e.source!==f.contentWindow||e.origin!==playerOrigin||!e.data||typeof e.data!=='object')return;var d=e.data;if((isCvh||isAksor)&&typeof d.key==='string'&&d.key.indexOf('player_')===0)d={key:'kodik_'+d.key,value:d.value};if(d.key==='kodik_player_time_update'&&typeof d.value==='number'){position=d.value;if(position>0){stopStartupTimer();paused=false;}}else if(d.key==='kodik_player_duration_update'&&typeof d.value==='number')duration=d.value;else if(d.key==='kodik_player_play'||d.key==='kodik_player_video_started'){stopStartupTimer();paused=false}else if(d.key==='kodik_player_pause'){paused=true}});
+window.addEventListener('message',function(e){var f=$('player');if(!f||e.source!==f.contentWindow||e.origin!==playerOrigin||!e.data||typeof e.data!=='object')return;var d=e.data;if(isCvhSource()&&d.key==='anime_msx_back'){closePlayer();return}if((isCvh||isAksor)&&typeof d.key==='string'&&d.key.indexOf('player_')===0)d={key:'kodik_'+d.key,value:d.value};if(d.key==='kodik_player_time_update'&&typeof d.value==='number'){position=d.value;if(position>0){stopStartupTimer();paused=false;}}else if(d.key==='kodik_player_duration_update'&&typeof d.value==='number')duration=d.value;else if(d.key==='kodik_player_play'||d.key==='kodik_player_video_started'){stopStartupTimer();paused=false}else if(d.key==='kodik_player_pause'){paused=true}});
 $('diagnostics').onclick=function(){location.href='diagnostics.html?v=46'};
 $('top').onclick=function(){catalogMode='top';$('query').value='';catalog(true)};
 $('random').onclick=function(){
@@ -162,3 +167,4 @@ window.addEventListener('popstate',function(){if(view==='player'&&!(window.histo
 
 catalog(true);
 })();
+

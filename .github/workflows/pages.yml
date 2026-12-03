@@ -18,6 +18,16 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: pnpm/action-setup@v4
+        with:
+          version: '11.25.0'
+      - name: Build CVH compatibility player
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          node prepare-cvh.cjs
       - uses: actions/configure-pages@v5
         id: pages
       - name: Cache YummyAnime JPEG posters

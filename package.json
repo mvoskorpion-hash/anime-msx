@@ -1,0 +1,6 @@
+{
+  "name": "anime-msx-philips-build",
+  "private": true,
+  "scripts": {"prepare:cvh": "node prepare-cvh.cjs"},
+  "devDependencies": {"core-js": "3.50.0", "esbuild": "0.28.2"}
+}
