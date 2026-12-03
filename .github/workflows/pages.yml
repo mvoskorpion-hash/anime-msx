@@ -31,7 +31,11 @@ jobs:
       - uses: actions/configure-pages@v5
         id: pages
       - name: Cache YummyAnime JPEG posters
-        run: node cache-posters.cjs
+        run: |
+          node cache-posters.cjs
+          python3 -m venv "$RUNNER_TEMP/poster-tools"
+          "$RUNNER_TEMP/poster-tools/bin/pip" install Pillow==11.3.0
+          "$RUNNER_TEMP/poster-tools/bin/python" resize-posters.py
       - name: Generate MSX launcher
         run: node publish.cjs
         env:
