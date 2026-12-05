@@ -3,7 +3,7 @@ var API='https://api.yani.tv',limit=30,offset=0,catalogMode='catalog',items=[],v
 function $(id){return document.getElementById(id)}
 function message(s){$('status').textContent=s}
 function focusFirst(){var b=$('grid').querySelector('button');if(b)b.focus();else $('back').focus()}
-function resetGrid(title){if(posterObserver)posterObserver.disconnect();$('featured').hidden=true;$('grid').className='';$('releaseCard').hidden=true;$('heading').hidden=false;$('heading').textContent=title;$('grid').textContent='';$('description').textContent='';$('more').hidden=true}
+function resetGrid(title){if(posterObserver)posterObserver.disconnect();$('grid').className='';$('releaseCard').hidden=true;$('heading').hidden=false;$('heading').textContent=title;$('grid').textContent='';$('description').textContent='';$('more').hidden=true}
 function button(text,fn,cls){var b=document.createElement('button');b.className=cls||'choice';b.textContent=text;b.onclick=fn;$('grid').appendChild(b);return b}
 function safeUrl(raw){if(typeof raw!=='string')return '';var a=document.createElement('a');a.href=raw.indexOf('//')===0?'https:'+raw:raw;return a.protocol==='https:'?a.href:''}
 function origin(url){var a=document.createElement('a');a.href=url;return a.protocol+'//'+a.host}
@@ -51,19 +51,10 @@ function loadCardPoster(img,poster){
   if(posterObserver)posterObserver.observe(img);
   else img._loadPreview();
 }
-function renderFeatured(){
-  var item=items[0];
-  if(!item||catalogMode==='top'||$('query').value.trim())return;
-  $('featuredTitle').textContent=item.title;
-  var img=$('featuredPoster');img.hidden=false;
-  loadPoster(img,item.poster,function(){img.hidden=true});
-  $('featuredOpen').onclick=function(){catalogFocus=0;openRelease(item.anime_url)};
-  $('featured').hidden=false;
-}
 function renderCards(){resetGrid(catalogMode==='top'?'Топ-100':$('query').value?'Результаты поиска':'Из каталога');
 $('catalog').setAttribute('aria-pressed',catalogMode!=='top'&&!$('query').value.trim());
 $('top').setAttribute('aria-pressed',catalogMode==='top');
-renderFeatured();items.forEach(function(r,i){var b=button('',function(){catalogFocus=i;openRelease(r.anime_url)},'card'),img=document.createElement('img'),label=document.createElement('span');img.alt='';label.textContent=r.title;b.appendChild(img);loadCardPoster(img,r.poster);b.appendChild(label);if(r.year){var year=document.createElement('span');year.className='card-year';year.textContent=r.year;b.appendChild(year)}var score=ratingText(r);if(score){var badge=document.createElement('strong');badge.className='score';badge.textContent=score;b.appendChild(badge)}});$('more').hidden=items.length===0||offset%limit!==0||(catalogMode==='top'&&offset>=100);message(items.length?'Загружено: '+items.length:'Ничего не найдено')}
+items.forEach(function(r,i){var b=button('',function(){catalogFocus=i;openRelease(r.anime_url)},'card'),img=document.createElement('img'),label=document.createElement('span');img.alt='';label.textContent=r.title;b.appendChild(img);loadCardPoster(img,r.poster);b.appendChild(label);if(r.year){var year=document.createElement('span');year.className='card-year';year.textContent=r.year;b.appendChild(year)}var score=ratingText(r);if(score){var badge=document.createElement('strong');badge.className='score';badge.textContent=score;b.appendChild(badge)}});$('more').hidden=items.length===0||offset%limit!==0||(catalogMode==='top'&&offset>=100);message(items.length?'Загружено: '+items.length:'Ничего не найдено')}
 function catalog(reset){if(busy&&!reset)return;view='catalog';if(reset){offset=0;items=[];catalogFocus=0;resetGrid('Каталог')}var count=catalogMode==='top'?Math.min(limit,100-offset):limit;if(count<=0)return;
 request('/anime?limit='+count+'&offset='+offset+(catalogMode==='top'?'&sort=top&sort_forward=true':'&sort=rating&sort_forward=false&q='+encodeURIComponent($('query').value)),function(list){if(!Array.isArray(list)){message('Неверный формат каталога');return}var first=items.length;items=items.concat(list);offset+=list.length;renderCards();$('more').hidden=list.length<count||(catalogMode==='top'&&offset>=100);var cards=$('grid').querySelectorAll('button');if(cards[first])cards[first].focus()})}
 function openRelease(slug){view='players';resetGrid('Плееры');request('/anime/'+encodeURIComponent(slug),function(r){release=r;$('heading').textContent=r.title;request('/anime/'+encodeURIComponent(r.anime_id)+'/videos',function(list){videos=Array.isArray(list)?list:[];groups=[];videos.forEach(function(v){if(!safeUrl(v.iframe_url))return;var d=v.data||{},key=(d.dubbing||'Без названия')+' / '+(d.player||'Плеер'),g=null;for(var i=0;i<groups.length;i++)if(groups[i].key===key)g=groups[i];if(!g){g={key:key,voice:d.dubbing||'Без названия',player:d.player||'Плеер',playerId:d.player_id,videos:[]};groups.push(g)}addEpisode(g.videos,v)});players=[];groups.forEach(function(g){var found=null;for(var i=0;i<players.length;i++)if(players[i].id===String(g.playerId||g.player))found=players[i];if(!found){found={id:String(g.playerId||g.player),name:g.player,groups:[]};players.push(found)}found.groups.push(g)});chosenPlayer=null;renderPlayers()})})}
