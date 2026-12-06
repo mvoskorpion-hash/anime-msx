@@ -1423,7 +1423,7 @@ function ensureHls(cb) {
     return;
   }
   var s = document.createElement('script');
-  s.src = 'js/hls.min.js';
+  s.src = 'js/hls.min.js?v=113';
   s.onerror = function () {
     cb();
   };
@@ -3091,8 +3091,14 @@ function loadVideo(url, startTime, ep) {
     _loadVideo(url, startTime, ep, playerEngine === 'hls');
   }, playerEngine === 'hls');
 }
-function _loadVideo(url, startTime, ep) {
-  var forceHls = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : false;
+var streamAttempt = 0;
+function showStreamError() {
+  $('plySpin').style.display = 'none';
+  $('plyEpL').textContent = 'Не удалось воспроизвести поток AniLiberty';
+  showCtrl();
+}
+function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
+  var attempt = ++streamAttempt;
   var v = $('vid');
   if (hlsInst) {
     hlsInst.destroy();
@@ -3102,7 +3108,8 @@ function _loadVideo(url, startTime, ep) {
   // Samsung Tizen TV поддерживает HLS нативно.
   // hls.js на Tizen падает из-за Web Workers в .wgt пакете.
   var isTizen = !!window.tizen || /Tizen/i.test(navigator.userAgent);
-  var nativeHls = playerEngine !== 'hls' && !forceHls && (v.canPlayType('application/vnd.apple.mpegurl') || isTizen) && (playerEngine === 'native' || _isPhilipsDevice || isTizen || !(typeof Hls !== 'undefined' && Hls.isSupported()));
+  var canPlayNativeHls = v.canPlayType('application/vnd.apple.mpegurl') || isTizen;
+  var nativeHls = forceNative || playerEngine !== 'hls' && !forceHls && canPlayNativeHls && (playerEngine === 'native' || _isPhilipsDevice || isTizen || !(typeof Hls !== 'undefined' && Hls.isSupported()));
   if (!nativeHls && typeof Hls !== 'undefined' && Hls.isSupported()) {
     // PC / Android — используем hls.js без воркера
     hlsInst = new Hls({
@@ -3112,24 +3119,32 @@ function _loadVideo(url, startTime, ep) {
       // ← воркер отключён — безопасно для любой среды
       lowLatencyMode: false
     });
-    hlsInst.loadSource(url);
-    hlsInst.attachMedia(v);
+    var activeHls = hlsInst;
     hlsInst.on(Hls.Events.MANIFEST_PARSED, function () {
+      if (hlsInst !== activeHls) return;
       if (startTime > 5) v.currentTime = startTime;
       philipsPlay(v);
       $('plySpin').style.display = 'none';
     });
     hlsInst.on(Hls.Events.ERROR, function (_, d) {
-      if (d.fatal) {
-        $('plySpin').style.display = 'none';
+      if (!d.fatal || hlsInst !== activeHls) return;
+      if (!forceNative && canPlayNativeHls && !fromNative) {
+        _loadVideo(url, v.currentTime || startTime || 0, ep, false, true);
+      } else {
+        showStreamError();
       }
     });
+    if (hlsInst === activeHls) {
+      activeHls.attachMedia(v);
+      activeHls.loadSource(url);
+    }
   } else if (nativeHls) {
     // Tizen TV / Safari — нативний HLS
     v.src = url;
     v.load();
     var _onReady = function onReady() {
       v.removeEventListener('loadedmetadata', _onReady);
+      if (attempt !== streamAttempt) return;
       if (startTime > 5) {
         // Tizen: seek must happen AFTER canplay, not loadedmetadata
         var _doSeek = function doSeek() {
@@ -3148,17 +3163,20 @@ function _loadVideo(url, startTime, ep) {
     v.addEventListener('loadedmetadata', _onReady);
     v.addEventListener('error', function () {
       v.removeEventListener('loadedmetadata', _onReady);
+      if (attempt !== streamAttempt || v.getAttribute('src') !== url) return;
+      if (forceNative) {
+        showStreamError();
+        return;
+      }
       var resume = v.currentTime || startTime || 0;
       ensureHls(function () {
-        if (v.getAttribute('src') !== url) return;
+        if (attempt !== streamAttempt || v.getAttribute('src') !== url) return;
         if (typeof Hls !== 'undefined' && Hls.isSupported()) {
           v.removeAttribute('src');
           v.load();
-          _loadVideo(url, resume, ep, true);
+          _loadVideo(url, resume, ep, true, false, true);
         } else {
-          $('plySpin').style.display = 'none';
-          $('plyEpL').textContent = 'Не удалось воспроизвести поток в этом браузере';
-          showCtrl();
+          showStreamError();
         }
       }, true);
     }, {
@@ -3524,6 +3542,7 @@ function refreshDetActBtn(r) {
   }
 }
 function closePlayer() {
+  streamAttempt++;
   clearInterval(_plyFocusWatchdog);
   _plyFocusWatchdog = null;
   // Exit fullscreen first if active — prevents UI freeze on mobile

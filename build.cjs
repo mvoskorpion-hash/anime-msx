@@ -34,7 +34,7 @@ const _isTizen=_isSamsung||_isPhilips;`);
  html=html.replace(/(<button class="pb" id="pcFullscreen"[\s\S]*?<\/button>\s*<\/div>)/, '$1\n<div class="ply-eps" id="plyEps"></div>');
  html=html.replace(/(<button class="ply-qual-btn" id="pcQual"[\s\S]*?<\/button>)\s*([\s\S]*?<button class="pb" id="pcFullscreen"[\s\S]*?<\/button>)/, '<div class="ply-display-tools">$1<div class="ply-display-actions">$2</div></div>');
  html=html.replace("if(_isTizen||typeof Hls!=='undefined'){ cb(); return; }", "if(_isSamsung||$('vid').canPlayType('application/vnd.apple.mpegurl')||typeof Hls!=='undefined'){ cb(); return; }");
- html=html.replace("s.src='https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.4.12/hls.min.js';", "s.src='js/hls.min.js';\n  s.onerror=()=>{ cb(); };");
+ html=html.replace("s.src='https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.4.12/hls.min.js';", "s.src='js/hls.min.js?v=113';\n  s.onerror=()=>{ cb(); };");
  html=html.replace("if(!isTizen && typeof Hls!=='undefined' && Hls.isSupported()){", "if(!nativeHls && typeof Hls!=='undefined' && Hls.isSupported()){");
  // Desktop browsers use MSE when available; native TV playback can fall back once.
  html=html.replace('function ensureHls(cb){','function ensureHls(cb,force=false){');
@@ -95,11 +95,38 @@ $('pcEngine').addEventListener('click',()=>{
  showCtrl();
 });
 // ── Player fullscreen`);
+ html=html.replace('function _loadVideo(url, startTime, ep, forceHls=false){', `let streamAttempt=0;
+function showStreamError(){
+  $('plySpin').style.display='none';
+  $('plyEpL').textContent='Не удалось воспроизвести поток AniLiberty';
+  showCtrl();
+}
+function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative){
+  const attempt=++streamAttempt;`);
+ html=html.replace('const nativeHls = playerEngine', "const canPlayNativeHls=v.canPlayType('application/vnd.apple.mpegurl')||isTizen;\n  const nativeHls = forceNative||playerEngine");
+ html=html.replace("!forceHls&&(v.canPlayType('application/vnd.apple.mpegurl') || isTizen)&&", '!forceHls&&canPlayNativeHls&&');
+ html=html.replace('hlsInst.loadSource(url);\n    hlsInst.attachMedia(v);','const activeHls=hlsInst;');
+ html=html.replace('hlsInst.on(Hls.Events.MANIFEST_PARSED,()=>{','hlsInst.on(Hls.Events.MANIFEST_PARSED,()=>{\n      if(hlsInst!==activeHls)return;');
+ html=html.replace("if(d.fatal){ $('plySpin').style.display='none'; }\n    });", `if(!d.fatal||hlsInst!==activeHls)return;
+      if(canPlayNativeHls&&!fromNative){
+        _loadVideo(url,v.currentTime||startTime||0,ep,false,true);
+      }else{
+        showStreamError();
+      }
+    });
+    activeHls.attachMedia(v);
+    activeHls.loadSource(url);`);
+ html=html.replace("v.removeEventListener('loadedmetadata',onReady);\n      if(startTime", "v.removeEventListener('loadedmetadata',onReady);\n      if(attempt!==streamAttempt)return;\n      if(startTime");
+ html=html.replace("const resume=v.currentTime||startTime||0;", "if(attempt!==streamAttempt||v.getAttribute('src')!==url)return;\n      if(forceNative){showStreamError();return;}\n      const resume=v.currentTime||startTime||0;");
+ html=html.replace("if(v.getAttribute('src')!==url)return;", "if(attempt!==streamAttempt||v.getAttribute('src')!==url)return;");
+ html=html.replace("_loadVideo(url,resume,ep,true);", "_loadVideo(url,resume,ep,true,false,true);");
+ html=html.replace("$('plySpin').style.display='none';$('plyEpL').textContent='Не удалось воспроизвести поток в этом браузере';showCtrl();", "showStreamError();");
+ html=html.replace('function closePlayer(){','function closePlayer(){\n  streamAttempt++;');
  const match=html.match(/<script>([\s\S]*?)<\/script>/);
  const result=await babel.transformAsync(match[1],{presets:[[preset,{targets:{chrome:'38'},modules:false,useBuiltIns:false}]],comments:true});
  fs.writeFileSync(path.join(out,'js/app.js'),result.code);
  fs.copyFileSync(path.join(root,'philips-boot.js'),path.join(out,'js/boot.js'));
- html=html.replace(match[0],'<script src="js/boot.js?v=112"></script>\n<script src="js/polyfills.js?v=112" onerror="philipsBoot.fail(\'Не загрузились polyfills.js\')"></script>\n<script src="js/app.js?v=112" onerror="philipsBoot.fail(\'Не загрузился app.js\')"></script>');
+ html=html.replace(match[0],'<script src="js/boot.js?v=112"></script>\n<script src="js/polyfills.js?v=112" onerror="philipsBoot.fail(\'Не загрузились polyfills.js\')"></script>\n<script src="js/app.js?v=113" onerror="philipsBoot.fail(\'Не загрузился app.js\')"></script>');
  html=html.replace('</style>', `
 /* Older SAPHI engines: readable layouts without CSS Grid or flex gap. */
 @supports not (display:grid){
@@ -161,7 +188,7 @@ html.philips-tv .ply-back-btn{top:20px;left:4%;}
 html.philips-tv #skipBtn{right:4%;bottom:235px;}
 html.philips-tv #skipNextBtn{right:4%;bottom:285px;}
 </style>`);
- html=html.replace('<script src="js/app.js?v=112"', `<script>var gapTest=document.createElement('div');gapTest.style.cssText='display:flex;flex-direction:column;row-gap:1px;position:absolute';gapTest.appendChild(document.createElement('div'));gapTest.appendChild(document.createElement('div'));document.body.appendChild(gapTest);if(gapTest.scrollHeight!==1)document.documentElement.className+=' legacy-gap';gapTest.parentNode.removeChild(gapTest);</script>\n<script src="js/app.js?v=112"`);
+ html=html.replace('<script src="js/app.js?v=113"', `<script>var gapTest=document.createElement('div');gapTest.style.cssText='display:flex;flex-direction:column;row-gap:1px;position:absolute';gapTest.appendChild(document.createElement('div'));gapTest.appendChild(document.createElement('div'));document.body.appendChild(gapTest);if(gapTest.scrollHeight!==1)document.documentElement.className+=' legacy-gap';gapTest.parentNode.removeChild(gapTest);</script>\n<script src="js/app.js?v=113"`);
  // Resolve CSS variables for engines predating custom properties.
  const vars={};html.replace(/--([\w-]+):([^;}]+)/g,(_,k,v)=>{if(!(k in vars))vars[k]=v;return _;});
  html=html.replace(/var\(--([\w-]+)\)/g,(m,k)=>vars[k]||m);
