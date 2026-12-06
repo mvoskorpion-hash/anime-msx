@@ -163,6 +163,12 @@ html.philips-tv .ctx-item{padding:8px 12px;line-height:18px;}
 html.philips-tv .ctx-sep{margin:2px 0;}
 html.philips-tv button svg{flex-shrink:0;}
 html.philips-tv button{white-space:nowrap;}
+html.philips-tv .btn.foc,html.philips-tv #skipBtn.foc{
+  outline:none;box-shadow:0 0 0 3px rgba(232,39,47,.5);
+}
+html.philips-tv #skipNextBtn.foc{
+  outline:none;box-shadow:0 0 0 3px rgba(59,130,246,.5);
+}
 
 html.philips-tv #collTabs{display:flex;flex-wrap:nowrap;gap:0;width:100%;box-sizing:border-box;}
 html.philips-tv #collTabs .ctab{flex:1 1 0;min-width:0;box-sizing:border-box;margin:0 3px;min-height:42px;padding:7px 4px;font-size:13px;white-space:nowrap;}
