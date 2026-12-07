@@ -3093,6 +3093,9 @@ function loadVideo(url, startTime, ep) {
 }
 var streamAttempt = 0;
 function showStreamError() {
+  var v = $('vid');
+  v.oncanplay = null;
+  v.onplaying = null;
   $('plySpin').style.display = 'none';
   $('plyEpL').textContent = 'Не удалось воспроизвести поток AniLiberty';
   showCtrl();
@@ -3110,6 +3113,22 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
   var isTizen = !!window.tizen || /Tizen/i.test(navigator.userAgent);
   var canPlayNativeHls = v.canPlayType('application/vnd.apple.mpegurl') || isTizen;
   var nativeHls = forceNative || playerEngine !== 'hls' && !forceHls && canPlayNativeHls && (playerEngine === 'native' || _isPhilipsDevice || isTizen || !(typeof Hls !== 'undefined' && Hls.isSupported()));
+  if (_isPhilipsDevice) {
+    // SAPHI can start its clock before the decoder is ready.
+    v.autoplay = false;
+    v.preload = 'auto';
+    $('plySpin').style.display = 'flex';
+    v.onplaying = function () {
+      v.onplaying = null;
+      if (attempt === streamAttempt) $('plySpin').style.display = 'none';
+    };
+    v.oncanplay = function () {
+      if (attempt !== streamAttempt || v.readyState < 3) return;
+      v.oncanplay = null;
+      if (nativeHls && startTime > 5) v.currentTime = startTime;
+      philipsPlay(v);
+    };
+  }
   if (!nativeHls && typeof Hls !== 'undefined' && Hls.isSupported()) {
     // PC / Android — используем hls.js без воркера
     hlsInst = new Hls({
@@ -3117,11 +3136,12 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
       maxMaxBufferLength: 90,
       enableWorker: false,
       // ← воркер отключён — безопасно для любой среды
-      lowLatencyMode: false
+      lowLatencyMode: false,
+      startPosition: _isPhilipsDevice && startTime > 5 ? startTime : -1
     });
     var activeHls = hlsInst;
     hlsInst.on(Hls.Events.MANIFEST_PARSED, function () {
-      if (hlsInst !== activeHls) return;
+      if (_isPhilipsDevice || hlsInst !== activeHls) return;
       if (startTime > 5) v.currentTime = startTime;
       philipsPlay(v);
       $('plySpin').style.display = 'none';
@@ -3140,11 +3160,9 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
     }
   } else if (nativeHls) {
     // Tizen TV / Safari — нативний HLS
-    v.src = url;
-    v.load();
     var _onReady = function onReady() {
       v.removeEventListener('loadedmetadata', _onReady);
-      if (attempt !== streamAttempt) return;
+      if (_isPhilipsDevice || attempt !== streamAttempt) return;
       if (startTime > 5) {
         // Tizen: seek must happen AFTER canplay, not loadedmetadata
         var _doSeek = function doSeek() {
@@ -3182,6 +3200,8 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
     }, {
       once: true
     });
+    v.src = url;
+    v.load();
   } else {
     $('plySpin').style.display = 'none';
     $('plyEpL').textContent = 'Формат видео не поддерживается';
@@ -3543,6 +3563,8 @@ function refreshDetActBtn(r) {
 }
 function closePlayer() {
   streamAttempt++;
+  $('vid').oncanplay = null;
+  $('vid').onplaying = null;
   clearInterval(_plyFocusWatchdog);
   _plyFocusWatchdog = null;
   // Exit fullscreen first if active — prevents UI freeze on mobile

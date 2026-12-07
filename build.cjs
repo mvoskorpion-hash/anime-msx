@@ -122,11 +122,19 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative){
  html=html.replace("_loadVideo(url,resume,ep,true);", "_loadVideo(url,resume,ep,true,false,true);");
  html=html.replace("$('plySpin').style.display='none';$('plyEpL').textContent='Не удалось воспроизвести поток в этом браузере';showCtrl();", "showStreamError();");
  html=html.replace('function closePlayer(){','function closePlayer(){\n  streamAttempt++;');
+ html=html.replace("  if(!nativeHls && typeof Hls","  if (_isPhilipsDevice) {\n    // SAPHI can start its clock before the decoder is ready.\n    v.autoplay = false;\n    v.preload = 'auto';\n    $('plySpin').style.display = 'flex';\n    v.onplaying = function () {\n      v.onplaying = null;\n      if (attempt === streamAttempt) $('plySpin').style.display = 'none';\n    };\n    v.oncanplay = function () {\n      if (attempt !== streamAttempt || v.readyState < 3) return;\n      v.oncanplay = null;\n      if (nativeHls && startTime > 5) v.currentTime = startTime;\n      philipsPlay(v);\n    };\n  }\n  if(!nativeHls && typeof Hls");
+ html=html.replace("      lowLatencyMode:false,","      lowLatencyMode:false,\n      startPosition: _isPhilipsDevice && startTime > 5 ? startTime : -1,");
+ html=html.replace("if(hlsInst!==activeHls)return;","if(_isPhilipsDevice||hlsInst!==activeHls)return;");
+ html=html.replace("    v.src=url;\n    v.load();\n    const onReady=","    const onReady=");
+ html=html.replace("if(attempt!==streamAttempt)return;","if(_isPhilipsDevice||attempt!==streamAttempt)return;");
+ html=html.replace("    },{once:true});\n  } else {\n    $('plySpin')","    },{once:true});\n    v.src=url;\n    v.load();\n  } else {\n    $('plySpin')");
+ html=html.replace("function showStreamError(){","function showStreamError(){\n  const v=$('vid');\n  v.oncanplay = null;\n  v.onplaying = null;");
+ html=html.replace("function closePlayer(){\n  streamAttempt++;","function closePlayer(){\n  streamAttempt++;\n  $('vid').oncanplay=null;\n  $('vid').onplaying=null;");
  const match=html.match(/<script>([\s\S]*?)<\/script>/);
  const result=await babel.transformAsync(match[1],{presets:[[preset,{targets:{chrome:'38'},modules:false,useBuiltIns:false}]],comments:true});
  fs.writeFileSync(path.join(out,'js/app.js'),result.code);
  fs.copyFileSync(path.join(root,'philips-boot.js'),path.join(out,'js/boot.js'));
- html=html.replace(match[0],'<script src="js/boot.js?v=112"></script>\n<script src="js/polyfills.js?v=112" onerror="philipsBoot.fail(\'Не загрузились polyfills.js\')"></script>\n<script src="js/app.js?v=113" onerror="philipsBoot.fail(\'Не загрузился app.js\')"></script>');
+ html=html.replace(match[0],'<script src="js/boot.js?v=112"></script>\n<script src="js/polyfills.js?v=112" onerror="philipsBoot.fail(\'Не загрузились polyfills.js\')"></script>\n<script src="js/app.js?v=115" onerror="philipsBoot.fail(\'Не загрузился app.js\')"></script>');
  html=html.replace('</style>', `
 /* Older SAPHI engines: readable layouts without CSS Grid or flex gap. */
 @supports not (display:grid){
@@ -194,7 +202,7 @@ html.philips-tv .ply-back-btn{top:20px;left:4%;}
 html.philips-tv #skipBtn{right:4%;bottom:235px;}
 html.philips-tv #skipNextBtn{right:4%;bottom:285px;}
 </style>`);
- html=html.replace('<script src="js/app.js?v=113"', `<script>var gapTest=document.createElement('div');gapTest.style.cssText='display:flex;flex-direction:column;row-gap:1px;position:absolute';gapTest.appendChild(document.createElement('div'));gapTest.appendChild(document.createElement('div'));document.body.appendChild(gapTest);if(gapTest.scrollHeight!==1)document.documentElement.className+=' legacy-gap';gapTest.parentNode.removeChild(gapTest);</script>\n<script src="js/app.js?v=113"`);
+ html=html.replace('<script src="js/app.js?v=115"', `<script>var gapTest=document.createElement('div');gapTest.style.cssText='display:flex;flex-direction:column;row-gap:1px;position:absolute';gapTest.appendChild(document.createElement('div'));gapTest.appendChild(document.createElement('div'));document.body.appendChild(gapTest);if(gapTest.scrollHeight!==1)document.documentElement.className+=' legacy-gap';gapTest.parentNode.removeChild(gapTest);</script>\n<script src="js/app.js?v=115"`);
  // Resolve CSS variables for engines predating custom properties.
  const vars={};html.replace(/--([\w-]+):([^;}]+)/g,(_,k,v)=>{if(!(k in vars))vars[k]=v;return _;});
  html=html.replace(/var\(--([\w-]+)\)/g,(m,k)=>vars[k]||m);
