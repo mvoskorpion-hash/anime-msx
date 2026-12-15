@@ -85,42 +85,82 @@ const _isTizen=_isSamsung||_isPhilips;`);
  html=html.replace('&&(_isPhilipsDevice||isTizen||!', "&&(playerEngine==='native'||_isPhilipsDevice||isTizen||!");
  html=html.replace("// ── Player fullscreen", `let playerEngine=Store.get('philips_player','auto');
 if(!['auto','native','hls'].includes(playerEngine))playerEngine='auto';
-function updateEngineLabel(){$('pcEngine').textContent='Плеер: '+({auto:'авто',native:'встроенный',hls:'HLS.js'}[playerEngine]);}
+let actualEngine=null;
+function updateEngineLabel(){$('pcEngine').textContent='Плеер: '+({auto:'авто',native:'встроенный',hls:'HLS.js'}[actualEngine||playerEngine]);}
 updateEngineLabel();
 $('pcEngine').addEventListener('click',()=>{
  if(!currentEp)return;
  const v=$('vid'),position=v.currentTime||0;
- playerEngine=playerEngine==='hls'?'native':'hls';Store.set('philips_player',playerEngine);updateEngineLabel();
+ playerEngine=(actualEngine||playerEngine)==='hls'?'native':'hls';actualEngine=null;Store.set('philips_player',playerEngine);updateEngineLabel();
  const url=currentEp[currentQual];if(url){v.pause();loadVideo(url.startsWith('http')?url:CDN+url,position,currentEp);}
  showCtrl();
 });
 // ── Player fullscreen`);
  html=html.replace('function _loadVideo(url, startTime, ep, forceHls=false){', `let streamAttempt=0;
+let retryTimer=null;
+let retryAction=null;
+let retryUsed=false;
+let episodeCaption='';
+function resetStream(){
+  streamAttempt++;
+  clearTimeout(retryTimer);
+  retryTimer=null;
+  retryUsed=false;
+  retryAction=null;
+  $('pcPlay').classList.remove('retry');
+  $('vid').oncanplay=null;
+  $('vid').onplaying=null;
+}
 function showStreamError(){
   $('plySpin').style.display='none';
-  $('plyEpL').textContent='Не удалось воспроизвести поток AniLiberty';
+  $('pcPlay').classList.add('retry');
+  $('plyEpL').textContent='Поток недоступен. Нажмите ОК для повтора';
+  nav.plyZone='ctrl';
+  nav.plyBtn=1;
+  applyPlyFoc();
   showCtrl();
 }
 function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative){
-  const attempt=++streamAttempt;`);
+  const attempt=++streamAttempt;
+  function failed(){
+    if (attempt !== streamAttempt) return;
+    const position=v.currentTime||startTime||0;
+    streamAttempt++;
+    retryAction=()=>loadVideo(url,position,ep);
+    showStreamError();
+  }`);
  html=html.replace('const nativeHls = playerEngine', "const canPlayNativeHls=v.canPlayType('application/vnd.apple.mpegurl')||isTizen;\n  const nativeHls = forceNative||playerEngine");
  html=html.replace("!forceHls&&(v.canPlayType('application/vnd.apple.mpegurl') || isTizen)&&", '!forceHls&&canPlayNativeHls&&');
  html=html.replace('hlsInst.loadSource(url);\n    hlsInst.attachMedia(v);','const activeHls=hlsInst;');
  html=html.replace('hlsInst.on(Hls.Events.MANIFEST_PARSED,()=>{','hlsInst.on(Hls.Events.MANIFEST_PARSED,()=>{\n      if(hlsInst!==activeHls)return;');
- html=html.replace("if(d.fatal){ $('plySpin').style.display='none'; }\n    });", `if(!d.fatal||hlsInst!==activeHls)return;
-      if(canPlayNativeHls&&!fromNative){
+ html=html.replace("if(d.fatal){ $('plySpin').style.display='none'; }\n    });", `if(!d.fatal||hlsInst!==activeHls||attempt!==streamAttempt||retryTimer)return;
+      const status=d.response&&d.response.code;
+      if(!retryUsed && d.type===Hls.ErrorTypes.NETWORK_ERROR &&
+          (!status||status===408||status===429||status>=500)){
+        retryUsed=true;
+        const position=v.currentTime||startTime||0;
+        $('plySpin').style.display='flex';
+        retryTimer=setTimeout(()=>{
+          retryTimer=null;
+          if(attempt===streamAttempt)_loadVideo(url,position,ep,true,false,fromNative);
+        },1800);
+        return;
+      }
+      if(!forceNative&&canPlayNativeHls&&!fromNative){
         _loadVideo(url,v.currentTime||startTime||0,ep,false,true);
       }else{
-        showStreamError();
+        failed();
       }
     });
-    activeHls.attachMedia(v);
-    activeHls.loadSource(url);`);
+    if(hlsInst===activeHls){
+      activeHls.attachMedia(v);
+      activeHls.loadSource(url);
+    }`);
  html=html.replace("v.removeEventListener('loadedmetadata',onReady);\n      if(startTime", "v.removeEventListener('loadedmetadata',onReady);\n      if(attempt!==streamAttempt)return;\n      if(startTime");
- html=html.replace("const resume=v.currentTime||startTime||0;", "if(attempt!==streamAttempt||v.getAttribute('src')!==url)return;\n      if(forceNative){showStreamError();return;}\n      const resume=v.currentTime||startTime||0;");
+ html=html.replace("const resume=v.currentTime||startTime||0;", "if(attempt!==streamAttempt||v.getAttribute('src')!==url)return;\n      if(forceNative){failed();return;}\n      const resume=v.currentTime||startTime||0;");
  html=html.replace("if(v.getAttribute('src')!==url)return;", "if(attempt!==streamAttempt||v.getAttribute('src')!==url)return;");
  html=html.replace("_loadVideo(url,resume,ep,true);", "_loadVideo(url,resume,ep,true,false,true);");
- html=html.replace("$('plySpin').style.display='none';$('plyEpL').textContent='Не удалось воспроизвести поток в этом браузере';showCtrl();", "showStreamError();");
+ html=html.replace("$('plySpin').style.display='none';$('plyEpL').textContent='Не удалось воспроизвести поток в этом браузере';showCtrl();", "failed();");
  html=html.replace('function closePlayer(){','function closePlayer(){\n  streamAttempt++;');
  html=html.replace("  if(!nativeHls && typeof Hls","  if (_isPhilipsDevice) {\n    // SAPHI can start its clock before the decoder is ready.\n    v.autoplay = false;\n    v.preload = 'auto';\n    $('plySpin').style.display = 'flex';\n    v.onplaying = function () {\n      v.onplaying = null;\n      if (attempt === streamAttempt) $('plySpin').style.display = 'none';\n    };\n    v.oncanplay = function () {\n      if (attempt !== streamAttempt || v.readyState < 3) return;\n      v.oncanplay = null;\n      if (nativeHls && startTime > 5) v.currentTime = startTime;\n      philipsPlay(v);\n    };\n  }\n  if(!nativeHls && typeof Hls");
  html=html.replace("      lowLatencyMode:false,","      lowLatencyMode:false,\n      startPosition: _isPhilipsDevice && startTime > 5 ? startTime : -1,");
@@ -130,11 +170,29 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative){
  html=html.replace("    },{once:true});\n  } else {\n    $('plySpin')","    },{once:true});\n    v.src=url;\n    v.load();\n  } else {\n    $('plySpin')");
  html=html.replace("function showStreamError(){","function showStreamError(){\n  const v=$('vid');\n  v.oncanplay = null;\n  v.onplaying = null;");
  html=html.replace("function closePlayer(){\n  streamAttempt++;","function closePlayer(){\n  streamAttempt++;\n  $('vid').oncanplay=null;\n  $('vid').onplaying=null;");
+ html=html.replace('function openPlayerEp(ep){', "function openPlayerEp(ep){\n  resetStream();");
+ html=html.replace('function loadVideo(url, startTime, ep){', `function loadVideo(url, startTime, ep){
+  if(retryAction)$('plyEpL').textContent=episodeCaption;
+  resetStream();
+  episodeCaption=$('plyEpL').textContent;
+  const request=streamAttempt;`);
+ html=html.replace('ensureHls(()=>{if(playerEngine', 'ensureHls(()=>{if(request!==streamAttempt)return;if(playerEngine');
+ html=html.replace('    const activeHls=hlsInst;', "    actualEngine='hls';\n    updateEngineLabel();\n    const activeHls=hlsInst;");
+ html=html.replace('  } else if(nativeHls){', "  } else if(nativeHls){\n    actualEngine='native';\n    updateEngineLabel();");
+ html=html.replace('function closePlayer(){\n  streamAttempt++;', 'function closePlayer(){\n  resetStream();');
+ html=html.replace('function togglePlay(){', 'function togglePlay(){\n  if(retryAction){retryAction();return;}');
+ html=html.replace('function showCtrl(){', "function showCtrl(){\n  if(retryAction){clearTimeout(ctrlTimer);$('plyOv').classList.add('ctrl');return;}");
+ html=html.replace('id="pcPlay">','id="pcPlay"><span class="retry-label">Повторить</span>');
+ html=html.replace('</style>', `
+#pcPlay .retry-label,#pcPlay.retry svg{display:none;}
+#pcPlay.retry .retry-label{display:block;font-size:14px;font-weight:700;}
+#pcPlay.retry{width:auto;padding:0 12px;border-radius:12px;}
+</style>`);
  const match=html.match(/<script>([\s\S]*?)<\/script>/);
  const result=await babel.transformAsync(match[1],{presets:[[preset,{targets:{chrome:'38'},modules:false,useBuiltIns:false}]],comments:true});
  fs.writeFileSync(path.join(out,'js/app.js'),result.code);
  fs.copyFileSync(path.join(root,'philips-boot.js'),path.join(out,'js/boot.js'));
- html=html.replace(match[0],'<script src="js/boot.js?v=112"></script>\n<script src="js/polyfills.js?v=112" onerror="philipsBoot.fail(\'Не загрузились polyfills.js\')"></script>\n<script src="js/app.js?v=115" onerror="philipsBoot.fail(\'Не загрузился app.js\')"></script>');
+ html=html.replace(match[0],'<script src="js/boot.js?v=112"></script>\n<script src="js/polyfills.js?v=112" onerror="philipsBoot.fail(\'Не загрузились polyfills.js\')"></script>\n<script src="js/app.js?v=116" onerror="philipsBoot.fail(\'Не загрузился app.js\')"></script>');
  html=html.replace('</style>', `
 /* Older SAPHI engines: readable layouts without CSS Grid or flex gap. */
 @supports not (display:grid){
@@ -202,7 +260,7 @@ html.philips-tv .ply-back-btn{top:20px;left:4%;}
 html.philips-tv #skipBtn{right:4%;bottom:235px;}
 html.philips-tv #skipNextBtn{right:4%;bottom:285px;}
 </style>`);
- html=html.replace('<script src="js/app.js?v=115"', `<script>var gapTest=document.createElement('div');gapTest.style.cssText='display:flex;flex-direction:column;row-gap:1px;position:absolute';gapTest.appendChild(document.createElement('div'));gapTest.appendChild(document.createElement('div'));document.body.appendChild(gapTest);if(gapTest.scrollHeight!==1)document.documentElement.className+=' legacy-gap';gapTest.parentNode.removeChild(gapTest);</script>\n<script src="js/app.js?v=115"`);
+ html=html.replace('<script src="js/app.js?v=116"', `<script>var gapTest=document.createElement('div');gapTest.style.cssText='display:flex;flex-direction:column;row-gap:1px;position:absolute';gapTest.appendChild(document.createElement('div'));gapTest.appendChild(document.createElement('div'));document.body.appendChild(gapTest);if(gapTest.scrollHeight!==1)document.documentElement.className+=' legacy-gap';gapTest.parentNode.removeChild(gapTest);</script>\n<script src="js/app.js?v=116"`);
  // Resolve CSS variables for engines predating custom properties.
  const vars={};html.replace(/--([\w-]+):([^;}]+)/g,(_,k,v)=>{if(!(k in vars))vars[k]=v;return _;});
  html=html.replace(/var\(--([\w-]+)\)/g,(m,k)=>vars[k]||m);

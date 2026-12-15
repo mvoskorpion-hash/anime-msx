@@ -2966,6 +2966,7 @@ function startPlayer() {
   openPlayerEp(ep);
 }
 function openPlayerEp(ep) {
+  resetStream();
   var r = detRelease;
   // Save current position before switching, then cancel pending timer
   var v = $('vid');
@@ -3081,7 +3082,12 @@ function buildEpStrip() {
   }
 }
 function loadVideo(url, startTime, ep) {
+  if (retryAction) $('plyEpL').textContent = episodeCaption;
+  resetStream();
+  episodeCaption = $('plyEpL').textContent;
+  var request = streamAttempt;
   ensureHls(function () {
+    if (request !== streamAttempt) return;
     if (playerEngine === 'hls' && !(typeof Hls !== 'undefined' && Hls.isSupported())) {
       playerEngine = 'auto';
       Store.set('philips_player', 'auto');
@@ -3092,16 +3098,43 @@ function loadVideo(url, startTime, ep) {
   }, playerEngine === 'hls');
 }
 var streamAttempt = 0;
+var retryTimer = null;
+var retryAction = null;
+var retryUsed = false;
+var episodeCaption = '';
+function resetStream() {
+  streamAttempt++;
+  clearTimeout(retryTimer);
+  retryTimer = null;
+  retryUsed = false;
+  retryAction = null;
+  $('pcPlay').classList.remove('retry');
+  $('vid').oncanplay = null;
+  $('vid').onplaying = null;
+}
 function showStreamError() {
   var v = $('vid');
   v.oncanplay = null;
   v.onplaying = null;
   $('plySpin').style.display = 'none';
-  $('plyEpL').textContent = 'Не удалось воспроизвести поток AniLiberty';
+  $('pcPlay').classList.add('retry');
+  $('plyEpL').textContent = 'Поток недоступен. Нажмите ОК для повтора';
+  nav.plyZone = 'ctrl';
+  nav.plyBtn = 1;
+  applyPlyFoc();
   showCtrl();
 }
 function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
   var attempt = ++streamAttempt;
+  function failed() {
+    if (attempt !== streamAttempt) return;
+    var position = v.currentTime || startTime || 0;
+    streamAttempt++;
+    retryAction = function retryAction() {
+      return loadVideo(url, position, ep);
+    };
+    showStreamError();
+  }
   var v = $('vid');
   if (hlsInst) {
     hlsInst.destroy();
@@ -3139,6 +3172,8 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
       lowLatencyMode: false,
       startPosition: _isPhilipsDevice && startTime > 5 ? startTime : -1
     });
+    actualEngine = 'hls';
+    updateEngineLabel();
     var activeHls = hlsInst;
     hlsInst.on(Hls.Events.MANIFEST_PARSED, function () {
       if (_isPhilipsDevice || hlsInst !== activeHls) return;
@@ -3147,11 +3182,22 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
       $('plySpin').style.display = 'none';
     });
     hlsInst.on(Hls.Events.ERROR, function (_, d) {
-      if (!d.fatal || hlsInst !== activeHls) return;
+      if (!d.fatal || hlsInst !== activeHls || attempt !== streamAttempt || retryTimer) return;
+      var status = d.response && d.response.code;
+      if (!retryUsed && d.type === Hls.ErrorTypes.NETWORK_ERROR && (!status || status === 408 || status === 429 || status >= 500)) {
+        retryUsed = true;
+        var position = v.currentTime || startTime || 0;
+        $('plySpin').style.display = 'flex';
+        retryTimer = setTimeout(function () {
+          retryTimer = null;
+          if (attempt === streamAttempt) _loadVideo(url, position, ep, true, false, fromNative);
+        }, 1800);
+        return;
+      }
       if (!forceNative && canPlayNativeHls && !fromNative) {
         _loadVideo(url, v.currentTime || startTime || 0, ep, false, true);
       } else {
-        showStreamError();
+        failed();
       }
     });
     if (hlsInst === activeHls) {
@@ -3159,6 +3205,8 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
       activeHls.loadSource(url);
     }
   } else if (nativeHls) {
+    actualEngine = 'native';
+    updateEngineLabel();
     // Tizen TV / Safari — нативний HLS
     var _onReady = function onReady() {
       v.removeEventListener('loadedmetadata', _onReady);
@@ -3183,7 +3231,7 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
       v.removeEventListener('loadedmetadata', _onReady);
       if (attempt !== streamAttempt || v.getAttribute('src') !== url) return;
       if (forceNative) {
-        showStreamError();
+        failed();
         return;
       }
       var resume = v.currentTime || startTime || 0;
@@ -3194,7 +3242,7 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
           v.load();
           _loadVideo(url, resume, ep, true, false, true);
         } else {
-          showStreamError();
+          failed();
         }
       }, true);
     }, {
@@ -3440,6 +3488,11 @@ function plyLeaveCtrl() {
   }, 1500);
 }
 function showCtrl() {
+  if (retryAction) {
+    clearTimeout(ctrlTimer);
+    $('plyOv').classList.add('ctrl');
+    return;
+  }
   clearTimeout(ctrlTimer);
   var _ov = _$plyOv || $('plyOv');
   _ov.classList.add('ctrl');
@@ -3464,6 +3517,10 @@ function showCtrl() {
   }, 5000);
 }
 function togglePlay() {
+  if (retryAction) {
+    retryAction();
+    return;
+  }
   var v = $('vid'),
     ico = $('pcPlayIco');
   if (v.paused) {
@@ -3562,7 +3619,7 @@ function refreshDetActBtn(r) {
   }
 }
 function closePlayer() {
-  streamAttempt++;
+  resetStream();
   $('vid').oncanplay = null;
   $('vid').onplaying = null;
   clearInterval(_plyFocusWatchdog);
@@ -6611,19 +6668,21 @@ try {
 } catch (_) {}
 var playerEngine = Store.get('philips_player', 'auto');
 if (!['auto', 'native', 'hls'].includes(playerEngine)) playerEngine = 'auto';
+var actualEngine = null;
 function updateEngineLabel() {
   $('pcEngine').textContent = 'Плеер: ' + {
     auto: 'авто',
     native: 'встроенный',
     hls: 'HLS.js'
-  }[playerEngine];
+  }[actualEngine || playerEngine];
 }
 updateEngineLabel();
 $('pcEngine').addEventListener('click', function () {
   if (!currentEp) return;
   var v = $('vid'),
     position = v.currentTime || 0;
-  playerEngine = playerEngine === 'hls' ? 'native' : 'hls';
+  playerEngine = (actualEngine || playerEngine) === 'hls' ? 'native' : 'hls';
+  actualEngine = null;
   Store.set('philips_player', playerEngine);
   updateEngineLabel();
   var url = currentEp[currentQual];

@@ -744,6 +744,10 @@ body.is-mobile #schGrid{height:auto!important;}
 .drc-coll{position:absolute;top:4px;left:4px;background:rgba(0,0,0,.65);color:#fff;
   font-size:10px;padding:1px 5px;border-radius:3px;}
 
+#pcPlay .retry-label,#pcPlay.retry svg{display:none;}
+#pcPlay.retry .retry-label{display:block;font-size:14px;font-weight:700;}
+#pcPlay.retry{width:auto;padding:0 12px;border-radius:12px;}
+
 /* Older SAPHI engines: readable layouts without CSS Grid or flex gap. */
 @supports not (display:grid){
  .cat-grid,.coll-grid{display:flex;flex-wrap:wrap;align-content:flex-start;}
@@ -1092,7 +1096,7 @@ html.philips-tv #skipNextBtn{right:4%;bottom:285px;}
         <div class="ply-bar" id="plyBar"><div class="ply-fill" id="plyFill"></div><span class="seek-tooltip" id="seekTip"></span></div>
         <div class="ply-row">
           <button class="pb" id="pcPrev"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
-          <button class="pb big" id="pcPlay"><svg id="pcPlayIco" width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6zm8-14v14h4V5z"/></svg></button>
+          <button class="pb big" id="pcPlay"><span class="retry-label">Повторить</span><svg id="pcPlayIco" width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6zm8-14v14h4V5z"/></svg></button>
           <button class="pb" id="pcNext"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6zm8.5 0H18V6h-3.5z"/></svg></button>
           <span class="ply-time" id="plyTime">0:00 / 0:00</span>
           
@@ -1120,6 +1124,6 @@ html.philips-tv #skipNextBtn{right:4%;bottom:285px;}
 <script src="js/boot.js?v=112"></script>
 <script src="js/polyfills.js?v=112" onerror="philipsBoot.fail('Не загрузились polyfills.js')"></script>
 <script>var gapTest=document.createElement('div');gapTest.style.cssText='display:flex;flex-direction:column;row-gap:1px;position:absolute';gapTest.appendChild(document.createElement('div'));gapTest.appendChild(document.createElement('div'));document.body.appendChild(gapTest);if(gapTest.scrollHeight!==1)document.documentElement.className+=' legacy-gap';gapTest.parentNode.removeChild(gapTest);</script>
-<script src="js/app.js?v=115" onerror="philipsBoot.fail('Не загрузился app.js')"></script>
+<script src="js/app.js?v=116" onerror="philipsBoot.fail('Не загрузился app.js')"></script>
 </body>
 </html>
