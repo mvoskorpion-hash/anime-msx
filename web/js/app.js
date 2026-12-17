@@ -3101,8 +3101,53 @@ var streamAttempt = 0;
 var retryTimer = null;
 var retryAction = null;
 var retryUsed = false;
+var stallTimer = null;
+var stallRecoveries = 0;
+function stopStreamWatch() {
+  clearInterval(stallTimer);
+  stallTimer = null;
+}
+function watchStream(v, attempt, startTime, recover) {
+  var lastTime = null;
+  var lastFrames = null;
+  var frameTime = 0;
+  var stalled = 0;
+  var stable = 0;
+  var started = false;
+  stallTimer = setInterval(function () {
+    if (attempt !== streamAttempt) {
+      stopStreamWatch();
+      return;
+    }
+    var time = v.currentTime;
+    var pendingStart = !started && v.paused && !!v.oncanplay;
+    if (document.hidden || v.ended || v.seeking || retryTimer || v.paused && !pendingStart) {
+      stalled = stable = 0;
+      lastTime = lastFrames = null;
+      return;
+    }
+    var frames = typeof v.webkitDecodedFrameCount === 'number' ? v.webkitDecodedFrameCount : v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality().totalVideoFrames : 0;
+    var advancing = lastTime !== null && time > lastTime + 0.05;
+    var frozen = frames > 0 && frames === lastFrames && advancing;
+    if (!frozen) frameTime = time;
+    lastTime = time;
+    lastFrames = frames;
+    if (advancing && !frozen) {
+      started = true;
+      stalled = 0;
+      if (++stable >= 30) stallRecoveries = 0;
+      return;
+    }
+    stable = 0;
+    if (++stalled < (started ? 10 : 20)) return;
+    stopStreamWatch();
+    recover(frozen ? frameTime : time || startTime || 0);
+  }, 1000);
+}
 var episodeCaption = '';
 function resetStream() {
+  stopStreamWatch();
+  stallRecoveries = 0;
   streamAttempt++;
   clearTimeout(retryTimer);
   retryTimer = null;
@@ -3116,6 +3161,7 @@ function showStreamError() {
   var v = $('vid');
   v.oncanplay = null;
   v.onplaying = null;
+  stopStreamWatch();
   $('plySpin').style.display = 'none';
   $('pcPlay').classList.add('retry');
   $('plyEpL').textContent = 'Поток недоступен. Нажмите ОК для повтора';
@@ -3125,7 +3171,33 @@ function showStreamError() {
   showCtrl();
 }
 function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
+  stopStreamWatch();
+  clearTimeout(saveTimer);
+  saveTimer = null;
   var attempt = ++streamAttempt;
+  function recover(position) {
+    if (attempt !== streamAttempt) return;
+    if (stallRecoveries >= 2) {
+      v.pause();
+      failed();
+      return;
+    }
+    stallRecoveries++;
+    v.pause();
+    $('plySpin').style.display = 'flex';
+    if (stallRecoveries === 2 && !nativeHls && canPlayNativeHls) {
+      _loadVideo(url, position, ep, false, true);
+    } else if (stallRecoveries === 2 && nativeHls) {
+      ensureHls(function () {
+        if (attempt !== streamAttempt) return;
+        if (typeof Hls !== 'undefined' && Hls.isSupported()) {
+          _loadVideo(url, position, ep, true, false, true);
+        } else failed();
+      }, true);
+    } else {
+      _loadVideo(url, position, ep, !nativeHls, nativeHls, fromNative);
+    }
+  }
   function failed() {
     if (attempt !== streamAttempt) return;
     var position = v.currentTime || startTime || 0;
@@ -3158,7 +3230,7 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
     v.oncanplay = function () {
       if (attempt !== streamAttempt || v.readyState < 3) return;
       v.oncanplay = null;
-      if (nativeHls && startTime > 5) v.currentTime = startTime;
+      if (nativeHls && startTime > (stallRecoveries ? 0 : 5)) v.currentTime = startTime;
       philipsPlay(v);
     };
   }
@@ -3170,14 +3242,14 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
       enableWorker: false,
       // ← воркер отключён — безопасно для любой среды
       lowLatencyMode: false,
-      startPosition: _isPhilipsDevice && startTime > 5 ? startTime : -1
+      startPosition: _isPhilipsDevice && startTime > (stallRecoveries ? 0 : 5) ? startTime : -1
     });
     actualEngine = 'hls';
     updateEngineLabel();
     var activeHls = hlsInst;
     hlsInst.on(Hls.Events.MANIFEST_PARSED, function () {
       if (_isPhilipsDevice || hlsInst !== activeHls) return;
-      if (startTime > 5) v.currentTime = startTime;
+      if (startTime > (stallRecoveries ? 0 : 5)) v.currentTime = startTime;
       philipsPlay(v);
       $('plySpin').style.display = 'none';
     });
@@ -3211,13 +3283,13 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
     var _onReady = function onReady() {
       v.removeEventListener('loadedmetadata', _onReady);
       if (_isPhilipsDevice || attempt !== streamAttempt) return;
-      if (startTime > 5) {
+      if (startTime > (stallRecoveries ? 0 : 5)) {
         // Tizen: seek must happen AFTER canplay, not loadedmetadata
         var _doSeek = function doSeek() {
           v.currentTime = startTime;
           // Verify seek actually worked after 300ms; retry if not
           setTimeout(function () {
-            if (Math.abs(v.currentTime - startTime) > 3) v.currentTime = startTime;
+            if (attempt === streamAttempt && Math.abs(v.currentTime - startTime) > 3) v.currentTime = startTime;
           }, 300);
           v.removeEventListener('canplay', _doSeek);
         };
@@ -3254,6 +3326,7 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
     $('plySpin').style.display = 'none';
     $('plyEpL').textContent = 'Формат видео не поддерживается';
   }
+  if (nativeHls || hlsInst) watchStream(v, attempt, startTime, recover);
   var _tuf = false;
   v.ontimeupdate = function () {
     if (_tuf) return;
