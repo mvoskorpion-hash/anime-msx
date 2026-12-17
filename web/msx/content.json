@@ -12,13 +12,13 @@
     {
       "title": "AniLiberty",
       "image": "https://mvoskorpion-hash.github.io/anime-msx/msx/aniliberty.png",
-      "action": "link:https://mvoskorpion-hash.github.io/anime-msx/?tv=philips&v=117"
+      "action": "link:https://mvoskorpion-hash.github.io/anime-msx/?tv=philips&v=118"
     },
     {
       "title": "YummyAnime",
       "image": "https://mvoskorpion-hash.github.io/anime-msx/msx/yummyanime.png",
       "imageFiller": "fit",
-      "action": "link:https://mvoskorpion-hash.github.io/anime-msx/yummy/?v=52"
+      "action": "link:https://mvoskorpion-hash.github.io/anime-msx/yummy/?v=53"
     }
   ]
 }

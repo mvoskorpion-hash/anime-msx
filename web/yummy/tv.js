@@ -126,7 +126,40 @@ function retryPlay(frame,attempt){
 function play(v){var url=playerUrl(v);if(!url){message('Нет доступной ссылки плеера');return}if(view!=='player'&&window.history.pushState)window.history.pushState({yummyPlayer:true},'');current=v;view='player';stopStartupTimer();playRequested=true;position=0;duration=0;paused=true;playerOrigin=origin(url);isKodik=/^https:\/\/(?:[a-z0-9-]+\.)?(?:kodikplayer\.com|kodik\.info|kodik\.biz)$/.test(playerOrigin);isCvh=(Number(v.data&&v.data.player_id)===3||Number(v.data&&v.data.player_id)===8)&&(playerOrigin==='https://ru.yummyani.me'||Number(v.data&&v.data.player_id)===3&&playerOrigin===origin(location.href));isAksor=Number(v.data&&v.data.player_id)===1&&playerOrigin==='https://player.aksor.tv';$('frameHolder').textContent='';var f=document.createElement('iframe');f.id='player';f.title='Видео';f.tabIndex=0;f.setAttribute('allow','autoplay; fullscreen; encrypted-media; picture-in-picture');f.setAttribute('allowfullscreen','');f.src=url;f.onload=function(){if(f!==$('player'))return;if(isCvhSource()){f.focus();return}if(playRequested&&(isKodik||isCvh||isAksor))startRemotePlay()};$('frameHolder').appendChild(f);$('screen').hidden=false;document.body.classList.add('playing');$('screen').focus();
   if(isCvhSource())f.focus();
 }
-function closePlayer(){if(window.history.state&&window.history.state.yummyPlayer)window.history.back();stopStartupTimer();$('frameHolder').textContent='';$('screen').hidden=true;document.body.classList.remove('playing');if(document.fullscreenElement&&document.exitFullscreen){var p=document.exitFullscreen();if(p&&p.catch)p.catch(function(){})}renderEpisodes();var bs=$('grid').querySelectorAll('button'),i=group.videos.findIndex(function(v){return String(v.number)===String(current.number)});if(bs[i])bs[i].focus()}
+function addCvhAlternatives(){
+  if(!isCvhSource()||!current)return;
+  var number=String(current.number);
+  var alternatives=[];
+  players.forEach(function(provider){
+    if(provider===chosenPlayer)return;
+    provider.groups.forEach(function(voice){
+      var episode=voice.videos.find(function(video){return String(video.number)===number});
+      if(episode)alternatives.push({provider:provider,voice:voice,episode:episode});
+    });
+  });
+  if(!alternatives.length)return;
+  var originalVoice=group.voice;
+  alternatives.sort(function(a,b){
+    return Number(b.voice.voice===originalVoice)-Number(a.voice.voice===originalVoice);
+  });
+  var choice=button('Серия '+number+' в другом плеере',function(){
+    view='alternatives';
+    resetGrid('Серия '+number);
+    $('grid').className='voice-grid';
+    alternatives.forEach(function(option){
+      button(option.provider.name+' · '+option.voice.voice,function(){
+        chosenPlayer=option.provider;
+        group=option.voice;
+        play(option.episode);
+      },'choice voice-choice');
+    });
+    message('Выберите плеер и озвучку');
+    focusFirst();
+  });
+  var selected=$('grid').querySelector('.episode.foc')||document.activeElement;
+  if(selected&&selected.parentNode===$('grid'))$('grid').insertBefore(choice,selected.nextSibling);
+}
+function closePlayer(){if(window.history.state&&window.history.state.yummyPlayer)window.history.back();stopStartupTimer();$('frameHolder').textContent='';$('screen').hidden=true;document.body.classList.remove('playing');if(document.fullscreenElement&&document.exitFullscreen){var p=document.exitFullscreen();if(p&&p.catch)p.catch(function(){})}renderEpisodes();var bs=$('grid').querySelectorAll('button'),i=group.videos.findIndex(function(v){return String(v.number)===String(current.number)});if(bs[i])bs[i].focus();addCvhAlternatives()}
 function back(){if(view==='player'){closePlayer();return}if(pending){++requestId;pending.abort();pending=null;busy=false}if(view==='alternatives'){renderEpisodes();return}if(view==='episodes'){renderVoices();return}if(view==='voices'){renderPlayers();return}if(view==='players'){view='catalog';renderCards();var bs=$('grid').querySelectorAll('button');if(bs[catalogFocus])bs[catalogFocus].focus();return}if(window.history.length>1)window.history.back()}
 function toggleRemotePlay(){
   if(paused)startRemotePlay();
