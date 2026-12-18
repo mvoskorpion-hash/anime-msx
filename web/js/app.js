@@ -1411,28 +1411,6 @@ function focIdx(sel, idx) {
   if (els[idx]) els[idx].classList.add('foc');
   return els.length;
 }
-var _hlsLoaded = false;
-function ensureHls(cb) {
-  var force = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : false;
-  if (!force && (_isSamsung || _isPhilipsDevice && $('vid').canPlayType('application/vnd.apple.mpegurl')) || typeof Hls !== 'undefined') {
-    cb();
-    return;
-  }
-  if (_hlsLoaded) {
-    setTimeout(cb, 10);
-    return;
-  }
-  var s = document.createElement('script');
-  s.src = 'js/hls.min.js?v=113';
-  s.onerror = function () {
-    cb();
-  };
-  s.onload = function () {
-    _hlsLoaded = true;
-    cb();
-  };
-  document.head.appendChild(s);
-}
 var YEAR_MIN = 1900,
   YEAR_MAX = new Date().getFullYear();
 window.yearState = {
@@ -3081,21 +3059,252 @@ function buildEpStrip() {
     strip.appendChild(_d);
   }
 }
+var engineNames = {
+  auto: 'Авто',
+  native: 'Встроенный',
+  hls: 'HLS.js',
+  legacy: 'HLS.js Legacy',
+  shaka: 'Shaka Player',
+  videojs: 'Video.js'
+};
+var engineFiles = {
+  hls: 'hls.js@1.7.5',
+  legacy: 'legacy',
+  shaka: 'shaka-player@4.16.59',
+  videojs: 'video.js@8.24.2'
+};
+var playerEngine = Store.get('philips_player', 'auto');
+if (!Object.keys(engineNames).includes(playerEngine)) playerEngine = 'auto';
+var actualEngine = null;
+var externalPlayer = null;
+var pendingEngines = {};
+function updateEngineLabel() {
+  $('pcEngine').textContent = 'Плеер: ' + engineNames[actualEngine || playerEngine];
+}
+function chooseEngine(id) {
+  closeQualMenu();
+  if (!currentEp) return;
+  var v = $('vid'),
+    position = v.currentTime || 0;
+  playerEngine = id;
+  actualEngine = null;
+  Store.set('philips_player', id);
+  updateEngineLabel();
+  var url = currentEp[currentQual];
+  if (url) {
+    v.pause();
+    loadVideo(url.startsWith('http') ? url : CDN + url, position, currentEp);
+  }
+  showCtrl();
+}
+function openEngineMenu() {
+  if (!currentEp) return;
+  var menu = $('plyQualMenu');
+  menu.innerHTML = '';
+  var names = Object.keys(engineNames);
+  nav.plyQualI = names.indexOf(playerEngine);
+  names.forEach(function (id) {
+    var button = document.createElement('button');
+    button.className = 'ply-qual-opt' + (id === playerEngine ? ' cur' : '');
+    button.textContent = engineNames[id];
+    button.onclick = function () {
+      return chooseEngine(id);
+    };
+    menu.appendChild(button);
+  });
+  menu.classList.add('on');
+  nav.plyZone = 'qual';
+  applyQualFoc();
+  showCtrl();
+}
+$('pcEngine').addEventListener('click', function (event) {
+  event.stopPropagation();
+  openEngineMenu();
+});
+updateEngineLabel();
+function engineLibrary(id) {
+  return {
+    legacy: window.LegacyHls,
+    hls: window.Hls,
+    videojs: window.videojs,
+    shaka: window.shaka
+  }[id];
+}
+function loadEngine(id) {
+  if (engineLibrary(id)) return Promise.resolve(engineLibrary(id));
+  if (!pendingEngines[id]) {
+    pendingEngines[id] = new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      var timer = setTimeout(function () {
+        return finish(false);
+      }, 18000);
+      function finish(ok) {
+        clearTimeout(timer);
+        script.onload = script.onerror = null;
+        delete pendingEngines[id];
+        if (ok && engineLibrary(id)) resolve(engineLibrary(id));else reject(new Error('Engine unavailable: ' + id));
+      }
+      script.onload = function () {
+        return finish(true);
+      };
+      script.onerror = function () {
+        return finish(false);
+      };
+      script.src = 'js/engines/' + engineFiles[id] + '.js';
+      document.head.appendChild(script);
+    });
+  }
+  return pendingEngines[id];
+}
+function ensureHls(cb, force) {
+  if (!force && (_isSamsung || _isPhilipsDevice && $('vid').canPlayType('application/vnd.apple.mpegurl'))) {
+    cb();
+    return;
+  }
+  loadEngine('hls').then(cb, function () {
+    return cb();
+  });
+}
 function loadVideo(url, startTime, ep) {
   if (retryAction) $('plyEpL').textContent = episodeCaption;
   resetStream();
   episodeCaption = $('plyEpL').textContent;
   var request = streamAttempt;
-  ensureHls(function () {
+  var preferred = playerEngine;
+  $('vid').pause();
+  $('plySpin').style.display = 'flex';
+  var nativeAvailable = $('vid').canPlayType('application/vnd.apple.mpegurl') || _isSamsung;
+  if (nativeAvailable && (preferred === 'native' || preferred === 'auto' && (_isPhilipsDevice || _isSamsung))) {
+    _loadVideo(url, startTime, ep, false, false, false, 'native');
+    return;
+  }
+  var id = engineFiles[preferred] ? preferred : 'hls';
+  function fallback() {
     if (request !== streamAttempt) return;
-    if (playerEngine === 'hls' && !(typeof Hls !== 'undefined' && Hls.isSupported())) {
-      playerEngine = 'auto';
-      Store.set('philips_player', 'auto');
-      updateEngineLabel();
-      $('plyEpL').textContent = 'Альтернативный плеер недоступен; используется авто';
+    if (id !== 'hls') ensureHls(function () {
+      if (request === streamAttempt) _loadVideo(url, startTime, ep, true);
+    }, true);else if (nativeAvailable) _loadVideo(url, startTime, ep, false, true);else loadEngine('legacy').then(function () {
+      if (request === streamAttempt) _loadVideo(url, startTime, ep, true, false, false, 'legacy');
+    }, function () {
+      if (request === streamAttempt) {
+        retryAction = function retryAction() {
+          return loadVideo(url, startTime, ep);
+        };
+        showStreamError();
+      }
+    });
+  }
+  loadEngine(id).then(function (lib) {
+    if (request !== streamAttempt) return;
+    if ((id === 'legacy' || id === 'hls') && !lib.isSupported()) {
+      fallback();
+      return;
     }
-    _loadVideo(url, startTime, ep, playerEngine === 'hls');
-  }, playerEngine === 'hls');
+    _loadVideo(url, startTime, ep, true, false, false, id);
+  }, fallback);
+}
+function releaseExternal() {
+  if (!externalPlayer) return;
+  var old = externalPlayer;
+  externalPlayer = null;
+  clearTimeout(old.timeout);
+  old.video.pause();
+  old.video.removeAttribute('id');
+  old.original.id = 'vid';
+  old.original.style.display = '';
+  old.original.className = old.video.className.replace(/\bvjs-tech\b/g, '').trim();
+  if (old.id === 'videojs') old.player.dispose();else {
+    old.video.remove();
+    old.player.destroy().catch(function () {});
+  }
+}
+function createExternal(id, original) {
+  var video = document.createElement('video');
+  video.setAttribute('playsinline', '');
+  video.tabIndex = -1;
+  video.className = original.className;
+  video.muted = original.muted;
+  video.volume = original.volume;
+  video.addEventListener('dblclick', toggleFullscreen);
+  original.pause();
+  original.removeAttribute('src');
+  original.load();
+  original.id = 'inactiveVideo';
+  original.style.display = 'none';
+  original.parentNode.insertBefore(video, original);
+  var player;
+  try {
+    if (id === 'videojs') {
+      player = window.videojs(video, {
+        controls: false,
+        autoplay: false,
+        preload: 'auto',
+        children: ['mediaLoader'],
+        html5: {
+          vhs: {
+            overrideNative: true
+          },
+          nativeAudioTracks: false,
+          nativeVideoTracks: false
+        }
+      });
+      player.el().style.cssText = 'position:absolute;inset:0;top:0;left:0;width:100%;height:100%;background:#000';
+    } else {
+      window.shaka.polyfill.installAll();
+      if (!window.shaka.Player.isBrowserSupported()) throw Error('Shaka unsupported');
+      player = new window.shaka.Player();
+    }
+  } catch (error) {
+    video.remove();
+    original.id = 'vid';
+    original.style.display = '';
+    throw error;
+  }
+  video.id = 'vid';
+  externalPlayer = {
+    id: id,
+    video: video,
+    original: original,
+    player: player
+  };
+  return video;
+}
+function startExternal(id, v, url, position, attempt, onFailure) {
+  var player = externalPlayer.player;
+  var ready = false;
+  function failed() {
+    if (attempt === streamAttempt) onFailure();
+  }
+  var timeout = setTimeout(function () {
+    if (!ready) failed();
+  }, 25000);
+  externalPlayer.timeout = timeout;
+  v.onplaying = function () {
+    clearTimeout(timeout);
+    if (attempt === streamAttempt) $('plySpin').style.display = 'none';
+  };
+  v.oncanplay = function () {
+    if (ready || attempt !== streamAttempt) return;
+    ready = true;
+    clearTimeout(timeout);
+    v.oncanplay = null;
+    if (position > 0 && Math.abs(v.currentTime - position) > 1) v.currentTime = position;
+    philipsPlay(v);
+  };
+  if (id === 'shaka') {
+    player.addEventListener('error', function (event) {
+      if (event.detail.severity === 2) failed();
+    });
+    player.attach(v).then(function () {
+      if (attempt === streamAttempt) return player.load(url, position || 0, 'application/x-mpegurl');
+    }).catch(failed);
+  } else {
+    player.one('error', failed);
+    player.src({
+      src: url,
+      type: 'application/x-mpegURL'
+    });
+  }
 }
 var streamAttempt = 0;
 var retryTimer = null;
@@ -3171,10 +3380,23 @@ function showStreamError() {
   showCtrl();
 }
 function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
+  var engine = arguments.length > 6 && arguments[6] !== undefined ? arguments[6] : 'hls';
   stopStreamWatch();
   clearTimeout(saveTimer);
   saveTimer = null;
   var attempt = ++streamAttempt;
+  releaseExternal();
+  var external = engine === 'videojs' || engine === 'shaka';
+  function switchToHls() {
+    if (attempt !== streamAttempt) return;
+    var position = v.currentTime || startTime || 0;
+    stopStreamWatch();
+    var ticket = ++streamAttempt;
+    releaseExternal();
+    ensureHls(function () {
+      if (ticket === streamAttempt) _loadVideo(url, position, ep, true);
+    }, true);
+  }
   function recover(position) {
     if (attempt !== streamAttempt) return;
     if (stallRecoveries >= 2) {
@@ -3184,6 +3406,10 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
     }
     stallRecoveries++;
     v.pause();
+    if (external && stallRecoveries === 2) {
+      switchToHls();
+      return;
+    }
     $('plySpin').style.display = 'flex';
     if (stallRecoveries === 2 && !nativeHls && canPlayNativeHls) {
       _loadVideo(url, position, ep, false, true);
@@ -3195,7 +3421,7 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
         } else failed();
       }, true);
     } else {
-      _loadVideo(url, position, ep, !nativeHls, nativeHls, fromNative);
+      _loadVideo(url, position, ep, !nativeHls, nativeHls, fromNative, engine);
     }
   }
   function failed() {
@@ -3212,13 +3438,21 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
     hlsInst.destroy();
     hlsInst = null;
   }
+  if (external) {
+    try {
+      v = createExternal(engine, v);
+    } catch (e) {
+      switchToHls();
+      return;
+    }
+  }
 
   // Samsung Tizen TV поддерживает HLS нативно.
   // hls.js на Tizen падает из-за Web Workers в .wgt пакете.
   var isTizen = !!window.tizen || /Tizen/i.test(navigator.userAgent);
   var canPlayNativeHls = v.canPlayType('application/vnd.apple.mpegurl') || isTizen;
   var nativeHls = forceNative || playerEngine !== 'hls' && !forceHls && canPlayNativeHls && (playerEngine === 'native' || _isPhilipsDevice || isTizen || !(typeof Hls !== 'undefined' && Hls.isSupported()));
-  if (_isPhilipsDevice) {
+  if (!external && _isPhilipsDevice) {
     // SAPHI can start its clock before the decoder is ready.
     v.autoplay = false;
     v.preload = 'auto';
@@ -3230,39 +3464,49 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
     v.oncanplay = function () {
       if (attempt !== streamAttempt || v.readyState < 3) return;
       v.oncanplay = null;
-      if (nativeHls && startTime > (stallRecoveries ? 0 : 5)) v.currentTime = startTime;
+      if (nativeHls && startTime > 0) v.currentTime = startTime;
       philipsPlay(v);
     };
   }
-  if (!nativeHls && typeof Hls !== 'undefined' && Hls.isSupported()) {
+  var HlsClass = engine === 'legacy' ? window.LegacyHls : window.Hls;
+  if (external) {
+    actualEngine = engine;
+    updateEngineLabel();
+    try {
+      startExternal(engine, v, url, startTime, attempt, switchToHls);
+    } catch (e) {
+      switchToHls();
+      return;
+    }
+  } else if (!nativeHls && HlsClass && HlsClass.isSupported()) {
     // PC / Android — используем hls.js без воркера
-    hlsInst = new Hls({
+    hlsInst = new HlsClass({
       maxBufferLength: 30,
       maxMaxBufferLength: 90,
       enableWorker: false,
       // ← воркер отключён — безопасно для любой среды
       lowLatencyMode: false,
-      startPosition: _isPhilipsDevice && startTime > (stallRecoveries ? 0 : 5) ? startTime : -1
+      startPosition: _isPhilipsDevice && startTime > 0 ? startTime : -1
     });
-    actualEngine = 'hls';
+    actualEngine = engine;
     updateEngineLabel();
     var activeHls = hlsInst;
-    hlsInst.on(Hls.Events.MANIFEST_PARSED, function () {
+    hlsInst.on(HlsClass.Events.MANIFEST_PARSED, function () {
       if (_isPhilipsDevice || hlsInst !== activeHls) return;
-      if (startTime > (stallRecoveries ? 0 : 5)) v.currentTime = startTime;
+      if (startTime > 0) v.currentTime = startTime;
       philipsPlay(v);
       $('plySpin').style.display = 'none';
     });
-    hlsInst.on(Hls.Events.ERROR, function (_, d) {
+    hlsInst.on(HlsClass.Events.ERROR, function (_, d) {
       if (!d.fatal || hlsInst !== activeHls || attempt !== streamAttempt || retryTimer) return;
       var status = d.response && d.response.code;
-      if (!retryUsed && d.type === Hls.ErrorTypes.NETWORK_ERROR && (!status || status === 408 || status === 429 || status >= 500)) {
+      if (!retryUsed && d.type === HlsClass.ErrorTypes.NETWORK_ERROR && (!status || status === 408 || status === 429 || status >= 500)) {
         retryUsed = true;
         var position = v.currentTime || startTime || 0;
         $('plySpin').style.display = 'flex';
         retryTimer = setTimeout(function () {
           retryTimer = null;
-          if (attempt === streamAttempt) _loadVideo(url, position, ep, true, false, fromNative);
+          if (attempt === streamAttempt) _loadVideo(url, position, ep, true, false, fromNative, engine);
         }, 1800);
         return;
       }
@@ -3283,7 +3527,7 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
     var _onReady = function onReady() {
       v.removeEventListener('loadedmetadata', _onReady);
       if (_isPhilipsDevice || attempt !== streamAttempt) return;
-      if (startTime > (stallRecoveries ? 0 : 5)) {
+      if (startTime > 0) {
         // Tizen: seek must happen AFTER canplay, not loadedmetadata
         var _doSeek = function doSeek() {
           v.currentTime = startTime;
@@ -3326,7 +3570,7 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
     $('plySpin').style.display = 'none';
     $('plyEpL').textContent = 'Формат видео не поддерживается';
   }
-  if (nativeHls || hlsInst) watchStream(v, attempt, startTime, recover);
+  if (external || nativeHls || hlsInst) watchStream(v, attempt, startTime, recover);
   var _tuf = false;
   v.ontimeupdate = function () {
     if (_tuf) return;
@@ -3707,7 +3951,12 @@ function closePlayer() {
     ep = playerEps[playerEpIdx];
   if (r && ep && v.currentTime > 5) Store.forceSaveProgress(r.id, ep.id, v.currentTime, v.duration, ep.ordinal, playerEps.length || r.episodes_total || 0);
   v.pause();
-  v.src = '';
+  if (externalPlayer) {
+    releaseExternal();
+  } else {
+    v.removeAttribute('src');
+    v.load();
+  }
   if (hlsInst) {
     hlsInst.destroy();
     hlsInst = null;
@@ -4819,7 +5068,7 @@ function handleKey(e) {
       if (k === 'Enter' || k === ' ') {
         var _opts$nav$plyQualI;
         var key = (_opts$nav$plyQualI = opts[nav.plyQualI]) === null || _opts$nav$plyQualI === void 0 ? void 0 : _opts$nav$plyQualI.dataset.qual;
-        if (key) selectQual(key);
+        if (key) selectQual(key);else if (opts[nav.plyQualI]) opts[nav.plyQualI].click();
         return;
       }
       return;
@@ -6739,32 +6988,7 @@ try {
     applyFit();
   }
 } catch (_) {}
-var playerEngine = Store.get('philips_player', 'auto');
-if (!['auto', 'native', 'hls'].includes(playerEngine)) playerEngine = 'auto';
-var actualEngine = null;
-function updateEngineLabel() {
-  $('pcEngine').textContent = 'Плеер: ' + {
-    auto: 'авто',
-    native: 'встроенный',
-    hls: 'HLS.js'
-  }[actualEngine || playerEngine];
-}
-updateEngineLabel();
-$('pcEngine').addEventListener('click', function () {
-  if (!currentEp) return;
-  var v = $('vid'),
-    position = v.currentTime || 0;
-  playerEngine = (actualEngine || playerEngine) === 'hls' ? 'native' : 'hls';
-  actualEngine = null;
-  Store.set('philips_player', playerEngine);
-  updateEngineLabel();
-  var url = currentEp[currentQual];
-  if (url) {
-    v.pause();
-    loadVideo(url.startsWith('http') ? url : CDN + url, position, currentEp);
-  }
-  showCtrl();
-});
+
 // ── Player fullscreen ─────────────────────────────────────────────────
 function togglePlyFs() {
   var wrap = $('plyOv');

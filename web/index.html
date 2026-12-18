@@ -747,7 +747,7 @@ body.is-mobile #schGrid{height:auto!important;}
 #pcPlay .retry-label,#pcPlay.retry svg{display:none;}
 #pcPlay.retry .retry-label{display:block;font-size:14px;font-weight:700;}
 #pcPlay.retry{width:auto;padding:0 12px;border-radius:12px;}
-
+#plyQualMenu{max-height:60vh;overflow-y:auto;} #plyOv .video-js video{width:100%;height:100%;position:absolute;top:0;left:0;} .video-js .vjs-hidden,.video-js .vjs-text-track-display{display:none;}
 /* Older SAPHI engines: readable layouts without CSS Grid or flex gap. */
 @supports not (display:grid){
  .cat-grid,.coll-grid{display:flex;flex-wrap:wrap;align-content:flex-start;}
@@ -1121,9 +1121,9 @@ html.philips-tv #skipNextBtn{right:4%;bottom:285px;}
 </div>
 
 <!-- hls.js loaded on demand -->
-<script src="js/boot.js?v=118"></script>
+<script src="js/boot.js?v=119"></script>
 <script src="js/polyfills.js?v=112" onerror="philipsBoot.fail('Не загрузились polyfills.js')"></script>
 <script>var gapTest=document.createElement('div');gapTest.style.cssText='display:flex;flex-direction:column;row-gap:1px;position:absolute';gapTest.appendChild(document.createElement('div'));gapTest.appendChild(document.createElement('div'));document.body.appendChild(gapTest);if(gapTest.scrollHeight!==1)document.documentElement.className+=' legacy-gap';gapTest.parentNode.removeChild(gapTest);</script>
-<script src="js/app.js?v=117" onerror="philipsBoot.fail('Не загрузился app.js')"></script>
+<script src="js/app.js?v=119" onerror="philipsBoot.fail('Не загрузился app.js')"></script>
 </body>
 </html>
