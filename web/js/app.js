@@ -3145,12 +3145,17 @@ function loadEngine(id) {
         if (ok && engineLibrary(id)) resolve(engineLibrary(id));else reject(new Error('Engine unavailable: ' + id));
       }
       script.onload = function () {
-        return finish(true);
+        if (id === 'legacy' && window.Hls && window.Hls.version === '1.4.12') {
+          window.LegacyHls = window.Hls;
+          window.Hls = window.ModernHls;
+        }
+        if (id === 'hls') window.ModernHls = window.Hls;
+        finish(true);
       };
       script.onerror = function () {
         return finish(false);
       };
-      script.src = 'js/engines/' + engineFiles[id] + '.js';
+      script.src = id === 'legacy' ? 'js/hls.min.js?v=122' : 'js/engines/' + engineFiles[id] + '.js';
       document.head.appendChild(script);
     });
   }
@@ -3174,37 +3179,38 @@ function loadVideo(url, startTime, ep) {
   $('vid').pause();
   $('plySpin').style.display = 'flex';
   var nativeAvailable = $('vid').canPlayType('application/vnd.apple.mpegurl') || _isSamsung;
-  function unavailable() {
+  function unavailable(reason) {
     if (request !== streamAttempt) return;
     retryAction = function retryAction() {
       return loadVideo(url, startTime, ep);
     };
-    showStreamError();
+    showStreamError(typeof reason === 'string' ? reason : 'Плеер не загрузился');
   }
   if (preferred === 'native' || preferred === 'auto' && _isSamsung) {
     if (nativeAvailable) _loadVideo(url, startTime, ep, false, false, false, 'native');else unavailable();
     return;
   }
-  var id = preferred === 'auto' ? 'hls' : preferred;
-  function fallback() {
+  var id = preferred === 'auto' ? _isPhilipsDevice ? 'legacy' : 'hls' : preferred;
+  function fallback(reason) {
     if (request !== streamAttempt) return;
     if (preferred !== 'auto') {
-      unavailable();
+      unavailable(reason);
       return;
     }
     if (nativeAvailable) {
       _loadVideo(url, startTime, ep, false, true);
       return;
     }
-    loadEngine('legacy').then(function (lib) {
+    var alternate = id === 'legacy' ? 'hls' : 'legacy';
+    loadEngine(alternate).then(function (lib) {
       if (request !== streamAttempt) return;
-      if (lib.isSupported()) _loadVideo(url, startTime, ep, true, false, false, 'legacy');else unavailable();
+      if (lib.isSupported()) _loadVideo(url, startTime, ep, true, false, false, alternate);else unavailable();
     }, unavailable);
   }
   loadEngine(id).then(function (lib) {
     if (request !== streamAttempt) return;
     if ((id === 'legacy' || id === 'hls') && !lib.isSupported()) {
-      fallback();
+      fallback('MSE или кодек недоступен');
       return;
     }
     _loadVideo(url, startTime, ep, true, false, false, id);
@@ -3276,11 +3282,23 @@ function createExternal(id, original) {
   };
   return video;
 }
+// Some SAPHI decoders wait for play() before raising canplay.
+function armPhilipsStart(v, attempt) {
+  if (!_isPhilipsDevice) return;
+  v.onloadeddata = function () {
+    v.onloadeddata = null;
+    setTimeout(function () {
+      if (attempt === streamAttempt && v.oncanplay && v.paused && v.readyState >= 2) v.oncanplay(true);
+    }, 1200);
+  };
+}
 function startExternal(id, v, url, position, attempt, onFailure) {
   var player = externalPlayer.player;
   var ready = false;
-  function failed() {
-    if (attempt === streamAttempt) onFailure();
+  function failed(error) {
+    var detail = error && error.detail || error;
+    var code = detail && detail.code || v.error && v.error.code;
+    if (attempt === streamAttempt) onFailure(code ? 'Ошибка ' + code : 'Нет ответа плеера');
   }
   var timeout = setTimeout(function () {
     if (!ready) failed();
@@ -3298,15 +3316,18 @@ function startExternal(id, v, url, position, attempt, onFailure) {
     if (position > 0 && Math.abs(v.currentTime - position) > 1) v.currentTime = position;
     philipsPlay(v);
   };
+  armPhilipsStart(v, attempt);
   if (id === 'shaka') {
     player.addEventListener('error', function (event) {
-      if (event.detail.severity === 2) failed();
+      if (event.detail.severity === 2) failed(event);
     });
     player.attach(v).then(function () {
       if (attempt === streamAttempt) return player.load(url, position || 0, 'application/x-mpegurl');
     }).catch(failed);
   } else {
-    player.one('error', failed);
+    player.one('error', function () {
+      return failed(player.error());
+    });
     player.src({
       src: url,
       type: 'application/x-mpegURL'
@@ -3370,17 +3391,18 @@ function resetStream() {
   retryUsed = false;
   retryAction = null;
   $('pcPlay').classList.remove('retry');
+  $('vid').onloadeddata = null;
   $('vid').oncanplay = null;
   $('vid').onplaying = null;
 }
-function showStreamError() {
+function showStreamError(reason) {
   var v = $('vid');
   v.oncanplay = null;
   v.onplaying = null;
   stopStreamWatch();
   $('plySpin').style.display = 'none';
   $('pcPlay').classList.add('retry');
-  $('plyEpL').textContent = 'Поток недоступен. Нажмите ОК для повтора';
+  $('plyEpL').textContent = (reason || 'Поток недоступен') + ' · ОК — повторить';
   nav.plyZone = 'ctrl';
   nav.plyBtn = 1;
   applyPlyFoc();
@@ -3418,14 +3440,14 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
       _loadVideo(url, position, ep, !nativeHls, nativeHls, fromNative, engine);
     }
   }
-  function failed() {
+  function failed(reason) {
     if (attempt !== streamAttempt) return;
     var position = v.currentTime || startTime || 0;
     streamAttempt++;
     retryAction = function retryAction() {
       return loadVideo(url, position, ep);
     };
-    showStreamError();
+    showStreamError(reason);
   }
   var v = $('vid');
   if (hlsInst) {
@@ -3455,8 +3477,13 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
       v.onplaying = null;
       if (attempt === streamAttempt) $('plySpin').style.display = 'none';
     };
-    v.oncanplay = function () {
-      if (attempt !== streamAttempt || v.readyState < 3) return;
+    if (!nativeHls && v.hasAttribute('src')) {
+      v.removeAttribute('src');
+      v.load();
+    }
+    if (!nativeHls) armPhilipsStart(v, attempt);
+    v.oncanplay = function (early) {
+      if (attempt !== streamAttempt || v.readyState < 3 && early !== true) return;
       v.oncanplay = null;
       if (nativeHls && startTime > 0) v.currentTime = startTime;
       philipsPlay(v);
@@ -3475,7 +3502,8 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
   } else if (!nativeHls && HlsClass && HlsClass.isSupported()) {
     // PC / Android — используем hls.js без воркера
     hlsInst = new HlsClass({
-      maxBufferLength: 30,
+      maxBufferLength: _isPhilipsDevice ? 20 : 30,
+      backBufferLength: _isPhilipsDevice ? 15 : Infinity,
       maxMaxBufferLength: 90,
       enableWorker: false,
       // ← воркер отключён — безопасно для любой среды
@@ -3507,7 +3535,7 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
       if (allowSwitch && !forceNative && canPlayNativeHls && !fromNative) {
         _loadVideo(url, v.currentTime || startTime || 0, ep, false, true);
       } else {
-        failed();
+        failed((status ? 'HTTP ' + status + ' · ' : '') + (d.details || 'Ошибка HLS'));
       }
     });
     if (hlsInst === activeHls) {

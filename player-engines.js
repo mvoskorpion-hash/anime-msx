@@ -61,9 +61,16 @@ function loadEngine(id){
         if(ok&&engineLibrary(id))resolve(engineLibrary(id));
         else reject(new Error('Engine unavailable: '+id));
       }
-      script.onload=()=>finish(true);
+      script.onload=()=>{
+        if(id==='legacy'&&window.Hls&&window.Hls.version==='1.4.12'){
+          window.LegacyHls=window.Hls;
+          window.Hls=window.ModernHls;
+        }
+        if(id==='hls')window.ModernHls=window.Hls;
+        finish(true);
+      };
       script.onerror=()=>finish(false);
-      script.src='js/engines/'+engineFiles[id]+'.js';
+      script.src=id==='legacy'?'js/hls.min.js?v=122':'js/engines/'+engineFiles[id]+'.js';
       document.head.appendChild(script);
     });
   }
@@ -82,30 +89,31 @@ function loadVideo(url,startTime,ep){
   $('vid').pause();
   $('plySpin').style.display='flex';
   const nativeAvailable=$('vid').canPlayType('application/vnd.apple.mpegurl')||_isSamsung;
-  function unavailable(){
+  function unavailable(reason){
     if(request!==streamAttempt)return;
     retryAction=()=>loadVideo(url,startTime,ep);
-    showStreamError();
+    showStreamError(typeof reason==='string'?reason:'Плеер не загрузился');
   }
   if(preferred==='native'||(preferred==='auto'&&_isSamsung)){
     if(nativeAvailable)_loadVideo(url,startTime,ep,false,false,false,'native');
     else unavailable();
     return;
   }
-  const id=preferred==='auto'?'hls':preferred;
-  function fallback(){
+  const id=preferred==='auto'?(_isPhilipsDevice?'legacy':'hls'):preferred;
+  function fallback(reason){
     if(request!==streamAttempt)return;
-    if(preferred!=='auto'){unavailable();return;}
+    if(preferred!=='auto'){unavailable(reason);return;}
     if(nativeAvailable){_loadVideo(url,startTime,ep,false,true);return;}
-    loadEngine('legacy').then(lib=>{
+    const alternate=id==='legacy'?'hls':'legacy';
+    loadEngine(alternate).then(lib=>{
       if(request!==streamAttempt)return;
-      if(lib.isSupported())_loadVideo(url,startTime,ep,true,false,false,'legacy');
+      if(lib.isSupported())_loadVideo(url,startTime,ep,true,false,false,alternate);
       else unavailable();
     },unavailable);
   }
   loadEngine(id).then(lib=>{
     if(request!==streamAttempt)return;
-    if((id==='legacy'||id==='hls')&&!lib.isSupported()){fallback();return;}
+    if((id==='legacy'||id==='hls')&&!lib.isSupported()){fallback('MSE или кодек недоступен');return;}
     _loadVideo(url,startTime,ep,true,false,false,id);
   },fallback);
 }
@@ -156,11 +164,23 @@ function createExternal(id,original){
   externalPlayer={id,video,original,player};
   return video;
 }
+// Some SAPHI decoders wait for play() before raising canplay.
+function armPhilipsStart(v,attempt){
+  if(!_isPhilipsDevice)return;
+  v.onloadeddata=()=>{
+    v.onloadeddata=null;
+    setTimeout(()=>{
+      if(attempt===streamAttempt&&v.oncanplay&&v.paused&&v.readyState>=2)v.oncanplay(true);
+    },1200);
+  };
+}
 function startExternal(id,v,url,position,attempt,onFailure){
   const player=externalPlayer.player;
   let ready=false;
-  function failed(){
-    if(attempt===streamAttempt)onFailure();
+  function failed(error){
+    const detail=error&&error.detail||error;
+    const code=detail&&detail.code||v.error&&v.error.code;
+    if(attempt===streamAttempt)onFailure(code?'Ошибка '+code:'Нет ответа плеера');
   }
   const timeout=setTimeout(()=>{if(!ready)failed();},25000);
   externalPlayer.timeout=timeout;
@@ -176,13 +196,14 @@ function startExternal(id,v,url,position,attempt,onFailure){
     if(position>0&&Math.abs(v.currentTime-position)>1)v.currentTime=position;
     philipsPlay(v);
   };
+  armPhilipsStart(v,attempt);
   if(id==='shaka'){
-    player.addEventListener('error',event=>{if(event.detail.severity===2)failed();});
+    player.addEventListener('error',event=>{if(event.detail.severity===2)failed(event);});
     player.attach(v).then(()=>{
       if(attempt===streamAttempt)return player.load(url,position||0,'application/x-mpegurl');
     }).catch(failed);
   }else{
-    player.one('error',failed);
+    player.one('error',()=>failed(player.error()));
     player.src({src:url,type:'application/x-mpegURL'});
   }
 }
