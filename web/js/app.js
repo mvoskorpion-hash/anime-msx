@@ -3174,25 +3174,32 @@ function loadVideo(url, startTime, ep) {
   $('vid').pause();
   $('plySpin').style.display = 'flex';
   var nativeAvailable = $('vid').canPlayType('application/vnd.apple.mpegurl') || _isSamsung;
-  if (nativeAvailable && (preferred === 'native' || preferred === 'auto' && _isSamsung)) {
-    _loadVideo(url, startTime, ep, false, false, false, 'native');
+  function unavailable() {
+    if (request !== streamAttempt) return;
+    retryAction = function retryAction() {
+      return loadVideo(url, startTime, ep);
+    };
+    showStreamError();
+  }
+  if (preferred === 'native' || preferred === 'auto' && _isSamsung) {
+    if (nativeAvailable) _loadVideo(url, startTime, ep, false, false, false, 'native');else unavailable();
     return;
   }
-  var id = engineFiles[preferred] ? preferred : 'hls';
+  var id = preferred === 'auto' ? 'hls' : preferred;
   function fallback() {
     if (request !== streamAttempt) return;
-    if (id !== 'hls') ensureHls(function () {
-      if (request === streamAttempt) _loadVideo(url, startTime, ep, true);
-    }, true);else if (nativeAvailable) _loadVideo(url, startTime, ep, false, true);else loadEngine('legacy').then(function () {
-      if (request === streamAttempt) _loadVideo(url, startTime, ep, true, false, false, 'legacy');
-    }, function () {
-      if (request === streamAttempt) {
-        retryAction = function retryAction() {
-          return loadVideo(url, startTime, ep);
-        };
-        showStreamError();
-      }
-    });
+    if (preferred !== 'auto') {
+      unavailable();
+      return;
+    }
+    if (nativeAvailable) {
+      _loadVideo(url, startTime, ep, false, true);
+      return;
+    }
+    loadEngine('legacy').then(function (lib) {
+      if (request !== streamAttempt) return;
+      if (lib.isSupported()) _loadVideo(url, startTime, ep, true, false, false, 'legacy');else unavailable();
+    }, unavailable);
   }
   loadEngine(id).then(function (lib) {
     if (request !== streamAttempt) return;
@@ -3387,16 +3394,7 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
   var attempt = ++streamAttempt;
   releaseExternal();
   var external = engine === 'videojs' || engine === 'shaka';
-  function switchToHls() {
-    if (attempt !== streamAttempt) return;
-    var position = v.currentTime || startTime || 0;
-    stopStreamWatch();
-    var ticket = ++streamAttempt;
-    releaseExternal();
-    ensureHls(function () {
-      if (ticket === streamAttempt) _loadVideo(url, position, ep, true);
-    }, true);
-  }
+  var allowSwitch = playerEngine === 'auto';
   function recover(position) {
     if (attempt !== streamAttempt) return;
     if (stallRecoveries >= 2) {
@@ -3406,14 +3404,10 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
     }
     stallRecoveries++;
     v.pause();
-    if (external && stallRecoveries === 2) {
-      switchToHls();
-      return;
-    }
     $('plySpin').style.display = 'flex';
-    if (stallRecoveries === 2 && !nativeHls && canPlayNativeHls) {
+    if (allowSwitch && stallRecoveries === 2 && !nativeHls && canPlayNativeHls) {
       _loadVideo(url, position, ep, false, true);
-    } else if (stallRecoveries === 2 && nativeHls) {
+    } else if (allowSwitch && stallRecoveries === 2 && nativeHls) {
       ensureHls(function () {
         if (attempt !== streamAttempt) return;
         if (typeof Hls !== 'undefined' && Hls.isSupported()) {
@@ -3442,7 +3436,7 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
     try {
       v = createExternal(engine, v);
     } catch (e) {
-      switchToHls();
+      failed();
       return;
     }
   }
@@ -3473,9 +3467,9 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
     actualEngine = engine;
     updateEngineLabel();
     try {
-      startExternal(engine, v, url, startTime, attempt, switchToHls);
+      startExternal(engine, v, url, startTime, attempt, failed);
     } catch (e) {
-      switchToHls();
+      failed();
       return;
     }
   } else if (!nativeHls && HlsClass && HlsClass.isSupported()) {
@@ -3510,7 +3504,7 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
         }, 1800);
         return;
       }
-      if (!forceNative && canPlayNativeHls && !fromNative) {
+      if (allowSwitch && !forceNative && canPlayNativeHls && !fromNative) {
         _loadVideo(url, v.currentTime || startTime || 0, ep, false, true);
       } else {
         failed();
@@ -3546,7 +3540,7 @@ function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
     v.addEventListener('error', function () {
       v.removeEventListener('loadedmetadata', _onReady);
       if (attempt !== streamAttempt || v.getAttribute('src') !== url) return;
-      if (forceNative) {
+      if (!allowSwitch || forceNative) {
         failed();
         return;
       }

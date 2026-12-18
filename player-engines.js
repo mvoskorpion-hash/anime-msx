@@ -82,18 +82,26 @@ function loadVideo(url,startTime,ep){
   $('vid').pause();
   $('plySpin').style.display='flex';
   const nativeAvailable=$('vid').canPlayType('application/vnd.apple.mpegurl')||_isSamsung;
-  if(nativeAvailable&&(preferred==='native'||(preferred==='auto'&&_isSamsung))){
-    _loadVideo(url,startTime,ep,false,false,false,'native');
+  function unavailable(){
+    if(request!==streamAttempt)return;
+    retryAction=()=>loadVideo(url,startTime,ep);
+    showStreamError();
+  }
+  if(preferred==='native'||(preferred==='auto'&&_isSamsung)){
+    if(nativeAvailable)_loadVideo(url,startTime,ep,false,false,false,'native');
+    else unavailable();
     return;
   }
-  const id=engineFiles[preferred]?preferred:'hls';
+  const id=preferred==='auto'?'hls':preferred;
   function fallback(){
     if(request!==streamAttempt)return;
-    if(id!=='hls')ensureHls(()=>{if(request===streamAttempt)_loadVideo(url,startTime,ep,true);},true);
-    else if(nativeAvailable)_loadVideo(url,startTime,ep,false,true);
-    else loadEngine('legacy').then(()=>{
-      if(request===streamAttempt)_loadVideo(url,startTime,ep,true,false,false,'legacy');
-    },()=>{if(request===streamAttempt){retryAction=()=>loadVideo(url,startTime,ep);showStreamError();}});
+    if(preferred!=='auto'){unavailable();return;}
+    if(nativeAvailable){_loadVideo(url,startTime,ep,false,true);return;}
+    loadEngine('legacy').then(lib=>{
+      if(request!==streamAttempt)return;
+      if(lib.isSupported())_loadVideo(url,startTime,ep,true,false,false,'legacy');
+      else unavailable();
+    },unavailable);
   }
   loadEngine(id).then(lib=>{
     if(request!==streamAttempt)return;
