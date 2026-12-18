@@ -3174,7 +3174,7 @@ function loadVideo(url, startTime, ep) {
   $('vid').pause();
   $('plySpin').style.display = 'flex';
   var nativeAvailable = $('vid').canPlayType('application/vnd.apple.mpegurl') || _isSamsung;
-  if (nativeAvailable && (preferred === 'native' || preferred === 'auto' && (_isPhilipsDevice || _isSamsung))) {
+  if (nativeAvailable && (preferred === 'native' || preferred === 'auto' && _isSamsung)) {
     _loadVideo(url, startTime, ep, false, false, false, 'native');
     return;
   }
