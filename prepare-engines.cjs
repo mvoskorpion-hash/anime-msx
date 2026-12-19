@@ -4,9 +4,6 @@ const path = require('node:path');
 const esbuild = require('esbuild');
 
 const packages = [
-  ['hls', 'hls.js@1.7.5', 'hls.min.js',
-    '99a4302fc2142d36c221ab34a88a0804efe1f4670b4420da8e2a712f4f77d85a',
-    'ca8773cf798c7ed997d4dd7c8e23c348699f8d5b7462636694cc14de6cda12db'],
   ['shaka', 'shaka-player@4.16.59', 'shaka-player.compiled.js',
     'ce18cbb5e3e91693f13be9a45afb6494862302d33522444079e9f20bb75ba1b8',
     'fc864142db979a28a357eb25b5442a2b42f90118aa5fd9549d417559aa38b3f3'],
@@ -36,8 +33,6 @@ async function prepare() {
     await fs.writeFile(path.join(dir, pkg + '.js'), result.code);
     await fs.writeFile(path.join(dir, pkg + '.LICENSE.txt'), license);
   }
-  // Give the bundled legacy build a separate global so both can coexist.
-  const legacy = await fs.readFile(path.join(dir,'../hls.min.js'),'utf8');
-  await fs.writeFile(path.join(dir,'legacy.js'), '(function(){var module={exports:{}},exports=module.exports;\n' + legacy + '\nwindow.LegacyHls=module.exports;})();');
+
 }
 prepare().catch(error=>{console.error(error.message);process.exitCode=1;});

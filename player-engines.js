@@ -1,7 +1,10 @@
-const engineNames={auto:'Авто',native:'Встроенный',hls:'HLS.js',legacy:'HLS.js Legacy',shaka:'Shaka Player',videojs:'Video.js'};
-const engineFiles={hls:'hls.js@1.7.5',legacy:'legacy',shaka:'shaka-player@4.16.59',videojs:'video.js@8.24.2'};
+const engineNames={auto:'Авто',native:'Встроенный',shaka:'Shaka Player',videojs:'Video.js'};
+const engineFiles={shaka:'shaka-player@4.16.59',videojs:'video.js@8.24.2'};
 let playerEngine=Store.get('philips_player','auto');
-if(!Object.keys(engineNames).includes(playerEngine))playerEngine='auto';
+if(!Object.keys(engineNames).includes(playerEngine)){
+  playerEngine='auto';
+  Store.set('philips_player',playerEngine);
+}
 let actualEngine=null;
 let externalPlayer=null;
 const pendingEngines={};
@@ -46,7 +49,7 @@ $('pcEngine').addEventListener('click',event=>{event.stopPropagation();openEngin
 updateEngineLabel();
 
 function engineLibrary(id){
-  return {legacy:window.LegacyHls,hls:window.Hls,videojs:window.videojs,shaka:window.shaka}[id];
+  return {videojs:window.videojs,shaka:window.shaka}[id];
 }
 function loadEngine(id){
   if(engineLibrary(id))return Promise.resolve(engineLibrary(id));
@@ -61,76 +64,16 @@ function loadEngine(id){
         if(ok&&engineLibrary(id))resolve(engineLibrary(id));
         else reject(new Error('Engine unavailable: '+id));
       }
-      script.onload=()=>{
-        if(id==='legacy'&&window.Hls&&window.Hls.version==='1.4.12'){
-          window.LegacyHls=window.Hls;
-          window.Hls=window.ModernHls;
-        }
-        if(id==='hls')window.ModernHls=window.Hls;
-        finish(true);
-      };
+      script.onload=()=>finish(true);
       script.onerror=()=>finish(false);
-      script.src=id==='legacy'?'js/hls.min.js?v=122':'js/engines/'+engineFiles[id]+'.js';
+      script.src='js/engines/'+engineFiles[id]+'.js';
       document.head.appendChild(script);
     });
   }
   return pendingEngines[id];
 }
-function ensureHls(cb,force){
-  if(!force&&(_isSamsung||(_isPhilipsDevice&&$('vid').canPlayType('application/vnd.apple.mpegurl')))){cb();return;}
-  loadEngine('hls').then(cb,()=>cb());
-}
 function usePhilipsHls(video){
   return _isPhilipsDevice && !!video.canPlayType('application/vnd.apple.mpegurl');
-}
-async function refreshStreamUrl(ep,quality,url){
-  if(!detRelease||!detRelease.id||!ep||!ep.id||!/^hls_(480|720|1080)$/.test(quality))return url;
-  try{
-    const release=await api('/anime/releases/'+detRelease.id);
-    const fresh=release.episodes.find(item=>String(item.id)===String(ep.id));
-    if(fresh&&fresh[quality]){
-      const next=new URL(fresh[quality],CDN);
-      if(next.protocol==='https:')return next.href;
-    }
-  }catch(e){ /* Keep the original URL if the catalog is unavailable. */ }
-  return url;
-}
-function loadVideo(url,startTime,ep){
-  if(retryAction)$('plyEpL').textContent=episodeCaption;
-  resetStream();
-  episodeCaption=$('plyEpL').textContent;
-  const request=streamAttempt;
-  const preferred=playerEngine;
-  $('vid').pause();
-  $('plySpin').style.display='flex';
-  const nativeAvailable=$('vid').canPlayType('application/vnd.apple.mpegurl')||_isSamsung;
-  function unavailable(reason){
-    if(request!==streamAttempt)return;
-    retryAction=()=>loadVideo(url,startTime,ep);
-    showStreamError(typeof reason==='string'?reason:'Плеер не загрузился');
-  }
-  if(preferred==='native'||(preferred==='auto'&&(_isSamsung||usePhilipsHls($('vid'))))){
-    if(nativeAvailable)_loadVideo(url,startTime,ep,false,false,false,'native');
-    else unavailable();
-    return;
-  }
-  const id=preferred==='auto'?(_isPhilipsDevice?'legacy':'hls'):preferred;
-  function fallback(reason){
-    if(request!==streamAttempt)return;
-    if(preferred!=='auto'){unavailable(reason);return;}
-    if(nativeAvailable){_loadVideo(url,startTime,ep,false,true);return;}
-    const alternate=id==='legacy'?'hls':'legacy';
-    loadEngine(alternate).then(lib=>{
-      if(request!==streamAttempt)return;
-      if(lib.isSupported())_loadVideo(url,startTime,ep,true,false,false,alternate);
-      else unavailable();
-    },unavailable);
-  }
-  loadEngine(id).then(lib=>{
-    if(request!==streamAttempt)return;
-    if((id==='legacy'||id==='hls')&&!lib.isSupported()){fallback('MSE или кодек недоступен');return;}
-    _loadVideo(url,startTime,ep,true,false,false,id);
-  },fallback);
 }
 function releaseExternal(){
   if(!externalPlayer)return;
@@ -183,16 +126,6 @@ function createExternal(id,original,preferNative){
   externalPlayer={id,video,original,player};
   return video;
 }
-// Some SAPHI decoders wait for play() before raising canplay.
-function armPhilipsStart(v,attempt){
-  if(!_isPhilipsDevice)return;
-  v.onloadeddata=()=>{
-    v.onloadeddata=null;
-    setTimeout(()=>{
-      if(attempt===streamAttempt&&v.oncanplay&&v.paused&&v.readyState>=2)v.oncanplay(true);
-    },1200);
-  };
-}
 function startExternal(id,v,url,position,attempt,onFailure){
   const player=externalPlayer.player;
   let ready=false;
@@ -217,7 +150,14 @@ function startExternal(id,v,url,position,attempt,onFailure){
     if(position>0&&Math.abs(v.currentTime-position)>1)v.currentTime=position;
     philipsPlay(v);
   };
-  armPhilipsStart(v,attempt);
+  if(_isPhilipsDevice){
+    v.onloadeddata=()=>{
+      v.onloadeddata=null;
+      setTimeout(()=>{
+        if(attempt===streamAttempt&&v.oncanplay&&v.paused&&v.readyState>=2)v.oncanplay();
+      },1200);
+    };
+  }
   if(id==='shaka'){
     player.addEventListener('error',event=>{if(event.detail.severity===2)failed(event);});
     player.attach(v).then(()=>{
@@ -227,4 +167,159 @@ function startExternal(id,v,url,position,attempt,onFailure){
     player.one('error',()=>failed(player.error()));
     player.src({src:url,type:'application/x-mpegURL'});
   }
+}
+
+let streamAttempt=0;
+let retryAction=null;
+
+let stallTimer=null;
+let stallRecoveries=0;
+function stopStreamWatch(){
+  clearInterval(stallTimer);
+  stallTimer=null;
+}
+function watchStream(v,attempt,startTime,recover){
+  let lastTime=null;
+  let lastFrames=null;
+  let frameTime=0;
+  let stalled=0;
+  let stable=0;
+  let started=false;
+  stallTimer=setInterval(()=>{
+    if(attempt!==streamAttempt){stopStreamWatch();return;}
+    const time=v.currentTime;
+    const pendingStart=!started && v.paused && !!v.oncanplay;
+    if(document.hidden||v.ended||v.seeking||(v.paused&&!pendingStart)){
+      stalled=stable=0;
+      lastTime=lastFrames=null;
+      return;
+    }
+    const frames=typeof v.webkitDecodedFrameCount==='number' ? v.webkitDecodedFrameCount :
+      (v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality().totalVideoFrames : 0);
+    const advancing=lastTime!==null && time>lastTime+0.05;
+    const frozen=frames>0 && frames===lastFrames && advancing;
+    if(!frozen)frameTime=time;
+    lastTime=time;
+    lastFrames=frames;
+    if(advancing&&!frozen){
+      started=true;
+      stalled=0;
+      if(++stable>=30)stallRecoveries=0;
+      return;
+    }
+    stable=0;
+    if(++stalled<(started?10:20))return;
+    stopStreamWatch();
+    recover(frozen?frameTime:(time||startTime||0));
+  },1000);
+}
+let episodeCaption='';
+function resetStream(){
+  stopStreamWatch();
+  stallRecoveries=0;
+  streamAttempt++;
+  retryAction=null;
+  $('pcPlay').classList.remove('retry');
+  $('vid').onloadeddata=null;
+  $('vid').oncanplay=null;
+  $('vid').onplaying=null;
+}
+function showStreamError(reason){
+  $('vid').oncanplay=null;
+  $('vid').onplaying=null;
+  stopStreamWatch();
+  $('plySpin').style.display='none';
+  $('pcPlay').classList.add('retry');
+  $('plyEpL').textContent=(reason||'Поток недоступен')+' · ОК — повторить';
+  nav.plyZone='ctrl';
+  nav.plyBtn=1;
+  applyPlyFoc();
+  showCtrl();
+}
+function loadVideo(url,startTime,ep){
+  if(retryAction)$('plyEpL').textContent=episodeCaption;
+  resetStream();
+  episodeCaption=$('plyEpL').textContent;
+  const nativeAvailable=$('vid').canPlayType('application/vnd.apple.mpegurl')||_isSamsung;
+  const engines=playerEngine==='auto'?['shaka','videojs']:[playerEngine];
+  if(playerEngine==='auto'&&nativeAvailable){
+    if(_isPhilipsDevice||_isSamsung)engines.unshift('native');
+    else engines.push('native');
+  }
+  function next(position,reason){
+    const engine=engines.shift();
+    const ticket=++streamAttempt;
+    stopStreamWatch();
+    $('vid').pause();
+    if(!engine){
+      retryAction=()=>loadVideo(url,position,ep);
+      showStreamError(reason);
+      return;
+    }
+    $('plySpin').style.display='flex';
+    if(engine==='native'){
+      if(nativeAvailable)_loadVideo(url,position,ep,engine,false,next);
+      else next(position,'Встроенный плеер недоступен');
+      return;
+    }
+    loadEngine(engine).then(()=>{
+      if(ticket===streamAttempt)_loadVideo(url,position,ep,engine,false,next);
+    },()=>{
+      if(ticket===streamAttempt)next(position,'Плеер не загрузился');
+    });
+  }
+  next(startTime);
+}
+function _loadVideo(url,startTime,ep,engine='native',softwareOnly=false,next){
+  stopStreamWatch();
+  clearTimeout(saveTimer);
+  saveTimer=null;
+  const attempt=++streamAttempt;
+  releaseExternal();
+  let v=$('vid');
+  const external=engine!=='native';
+  const preferNative=external&&!softwareOnly&&usePhilipsHls(v);
+  function failed(reason){
+    if(attempt!==streamAttempt)return;
+    const position=v.currentTime||startTime||0;
+    if(preferNative)_loadVideo(url,position,ep,engine,true,next);
+    else next(position,reason);
+  }
+  function recover(position){
+    if(attempt!==streamAttempt)return;
+    v.pause();
+    if(++stallRecoveries>2||(stallRecoveries===2&&playerEngine==='auto')){
+      next(position,'Воспроизведение остановилось');
+      return;
+    }
+    $('plySpin').style.display='flex';
+    _loadVideo(url,position,ep,engine,softwareOnly,next);
+  }
+  actualEngine=engine;
+  updateEngineLabel();
+  if(external){
+    try{
+      v=createExternal(engine,v,preferNative);
+      startExternal(engine,v,url,startTime,attempt,failed);
+    }catch(error){failed('Плеер недоступен');return;}
+  }else{
+    v.autoplay=false;
+    v.preload='auto';
+    v.onplaying=()=>{
+      if(attempt===streamAttempt)$('plySpin').style.display='none';
+    };
+    v.oncanplay=()=>{
+      if(attempt!==streamAttempt||v.readyState<3)return;
+      v.oncanplay=null;
+      if(startTime>0)v.currentTime=startTime;
+      philipsPlay(v);
+    };
+    v.addEventListener('error',()=>{
+      if(v.getAttribute('src')===url)failed('Ошибка встроенного плеера');
+    },{once:true});
+    v.src=url;
+    v.load();
+  }
+  watchStream(v,attempt,startTime,recover);
+  bindEpisodeEvents(v,ep);
 }

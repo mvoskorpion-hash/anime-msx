@@ -363,7 +363,7 @@ function api(_x) {
 // - On login: migrate all local data to cloud
 // ════════════════════════════════════════════════════════════
 function _api() {
-  _api = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee4(path) {
+  _api = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee3(path) {
     var opts,
       headers,
       _i2,
@@ -373,12 +373,12 @@ function _api() {
       e,
       _e,
       _e2,
-      _args4 = arguments,
-      _t4;
-    return _regenerator().w(function (_context4) {
-      while (1) switch (_context4.p = _context4.n) {
+      _args3 = arguments,
+      _t3;
+    return _regenerator().w(function (_context3) {
+      while (1) switch (_context3.p = _context3.n) {
         case 0:
-          opts = _args4.length > 1 && _args4[1] !== undefined ? _args4[1] : {};
+          opts = _args3.length > 1 && _args3[1] !== undefined ? _args3[1] : {};
           headers = {
             'Content-Type': 'application/json'
           };
@@ -386,21 +386,21 @@ function _api() {
           _i2 = 0, _arr = [BASE, BASE2];
         case 1:
           if (!(_i2 < _arr.length)) {
-            _context4.n = 11;
+            _context3.n = 11;
             break;
           }
           base = _arr[_i2];
-          _context4.p = 2;
-          _context4.n = 3;
+          _context3.p = 2;
+          _context3.n = 3;
           return philipsRequest(base + path, {
             method: opts.method || 'GET',
             headers: headers,
             body: opts.body || undefined
           });
         case 3:
-          r = _context4.v;
+          r = _context3.v;
           if (!(r.status === 401)) {
-            _context4.n = 4;
+            _context3.n = 4;
             break;
           }
           e = new Error('Unauthorized');
@@ -408,7 +408,7 @@ function _api() {
           throw e;
         case 4:
           if (!(r.status === 422)) {
-            _context4.n = 5;
+            _context3.n = 5;
             break;
           }
           _e = new Error('Validation');
@@ -416,40 +416,40 @@ function _api() {
           throw _e;
         case 5:
           if (r.ok) {
-            _context4.n = 6;
+            _context3.n = 6;
             break;
           }
           _e2 = new Error('HTTP ' + r.status);
           _e2.code = r.status;
           throw _e2;
         case 6:
-          _context4.n = 7;
+          _context3.n = 7;
           return r.json();
         case 7:
-          return _context4.a(2, _context4.v);
+          return _context3.a(2, _context3.v);
         case 8:
-          _context4.p = 8;
-          _t4 = _context4.v;
-          if (!(_t4.code === 401 || _t4.code === 422)) {
-            _context4.n = 9;
+          _context3.p = 8;
+          _t3 = _context3.v;
+          if (!(_t3.code === 401 || _t3.code === 422)) {
+            _context3.n = 9;
             break;
           }
-          throw _t4;
+          throw _t3;
         case 9:
           if (!(base === BASE2)) {
-            _context4.n = 10;
+            _context3.n = 10;
             break;
           }
-          if (window.philipsBoot) philipsBoot.apiError(_t4.message);
-          throw _t4;
+          if (window.philipsBoot) philipsBoot.apiError(_t3.message);
+          throw _t3;
         case 10:
           _i2++;
-          _context4.n = 1;
+          _context3.n = 1;
           break;
         case 11:
-          return _context4.a(2);
+          return _context3.a(2);
       }
-    }, _callee4, null, [[2, 8]]);
+    }, _callee3, null, [[2, 8]]);
   }));
   return _api.apply(this, arguments);
 }
@@ -473,22 +473,22 @@ function syncProgress(_x2, _x3) {
   return _syncProgress.apply(this, arguments);
 } // ── Pull all timecodes for a release from API ─────────────────────────
 function _syncProgress() {
-  _syncProgress = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee5(epId, time) {
+  _syncProgress = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee4(epId, time) {
     var isWatched,
-      _args5 = arguments,
-      _t5;
-    return _regenerator().w(function (_context5) {
-      while (1) switch (_context5.p = _context5.n) {
+      _args4 = arguments,
+      _t4;
+    return _regenerator().w(function (_context4) {
+      while (1) switch (_context4.p = _context4.n) {
         case 0:
-          isWatched = _args5.length > 2 && _args5[2] !== undefined ? _args5[2] : false;
+          isWatched = _args4.length > 2 && _args4[2] !== undefined ? _args4[2] : false;
           if (authToken) {
-            _context5.n = 1;
+            _context4.n = 1;
             break;
           }
-          return _context5.a(2);
+          return _context4.a(2);
         case 1:
-          _context5.p = 1;
-          _context5.n = 2;
+          _context4.p = 1;
+          _context4.n = 2;
           return api('/accounts/users/me/views/timecodes', {
             method: 'POST',
             body: JSON.stringify([{
@@ -498,15 +498,15 @@ function _syncProgress() {
             }])
           });
         case 2:
-          _context5.n = 4;
+          _context4.n = 4;
           break;
         case 3:
-          _context5.p = 3;
-          _t5 = _context5.v;
+          _context4.p = 3;
+          _t4 = _context4.v;
         case 4:
-          return _context5.a(2);
+          return _context4.a(2);
       }
-    }, _callee5, null, [[1, 3]]);
+    }, _callee4, null, [[1, 3]]);
   }));
   return _syncProgress.apply(this, arguments);
 }
@@ -514,29 +514,29 @@ function pullTimecodes(_x4) {
   return _pullTimecodes.apply(this, arguments);
 } // ── Push ALL local timecodes to API (used on login migration) ─────────
 function _pullTimecodes() {
-  _pullTimecodes = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee6(releaseId) {
-    var tc, list, _t6;
-    return _regenerator().w(function (_context6) {
-      while (1) switch (_context6.p = _context6.n) {
+  _pullTimecodes = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee5(releaseId) {
+    var tc, list, _t5;
+    return _regenerator().w(function (_context5) {
+      while (1) switch (_context5.p = _context5.n) {
         case 0:
           if (authToken) {
-            _context6.n = 1;
+            _context5.n = 1;
             break;
           }
-          return _context6.a(2);
+          return _context5.a(2);
         case 1:
           if (!(window._resetReleaseId === String(releaseId))) {
-            _context6.n = 2;
+            _context5.n = 2;
             break;
           }
           window._resetReleaseId = null;
-          return _context6.a(2);
+          return _context5.a(2);
         case 2:
-          _context6.p = 2;
-          _context6.n = 3;
+          _context5.p = 2;
+          _context5.n = 3;
           return api('/anime/releases/' + releaseId + '/episodes/timecodes');
         case 3:
-          tc = _context6.v;
+          tc = _context5.v;
           list = Array.isArray(tc) ? tc : (tc === null || tc === void 0 ? void 0 : tc.data) || (tc === null || tc === void 0 ? void 0 : tc.list) || [];
           list.forEach(function (t) {
             if (!(t !== null && t !== void 0 && t.release_episode_id)) return;
@@ -556,15 +556,15 @@ function _pullTimecodes() {
             });
             Store._dirtyIdx(String(releaseId));
           });
-          _context6.n = 5;
+          _context5.n = 5;
           break;
         case 4:
-          _context6.p = 4;
-          _t6 = _context6.v;
+          _context5.p = 4;
+          _t5 = _context5.v;
         case 5:
-          return _context6.a(2);
+          return _context5.a(2);
       }
-    }, _callee6, null, [[2, 4]]);
+    }, _callee5, null, [[2, 4]]);
   }));
   return _pullTimecodes.apply(this, arguments);
 }
@@ -573,31 +573,31 @@ function pushAllTimecodes() {
 } // ── Pull all collections + favorites from API ─────────────────────────
 // API requires type_of_collection as required param — must fetch each type separately
 function _pushAllTimecodes() {
-  _pushAllTimecodes = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee7() {
-    var batch, i, k, v, parts, epId, _i3, _t7;
-    return _regenerator().w(function (_context7) {
-      while (1) switch (_context7.p = _context7.n) {
+  _pushAllTimecodes = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee6() {
+    var batch, i, k, v, parts, epId, _i3, _t6;
+    return _regenerator().w(function (_context6) {
+      while (1) switch (_context6.p = _context6.n) {
         case 0:
           if (authToken) {
-            _context7.n = 1;
+            _context6.n = 1;
             break;
           }
-          return _context7.a(2);
+          return _context6.a(2);
         case 1:
           // Collect all local progress entries
           batch = [];
           i = 0;
         case 2:
           if (!(i < localStorage.length)) {
-            _context7.n = 5;
+            _context6.n = 5;
             break;
           }
           k = localStorage.key(i);
           if (k !== null && k !== void 0 && k.startsWith('alv_p_')) {
-            _context7.n = 3;
+            _context6.n = 3;
             break;
           }
-          return _context7.a(3, 4);
+          return _context6.a(3, 4);
         case 3:
           try {
             v = JSON.parse(localStorage.getItem(k));
@@ -613,41 +613,41 @@ function _pushAllTimecodes() {
           } catch (_) {}
         case 4:
           i++;
-          _context7.n = 2;
+          _context6.n = 2;
           break;
         case 5:
           if (batch.length) {
-            _context7.n = 6;
+            _context6.n = 6;
             break;
           }
-          return _context7.a(2);
+          return _context6.a(2);
         case 6:
           _i3 = 0;
         case 7:
           if (!(_i3 < batch.length)) {
-            _context7.n = 12;
+            _context6.n = 12;
             break;
           }
-          _context7.p = 8;
-          _context7.n = 9;
+          _context6.p = 8;
+          _context6.n = 9;
           return api('/accounts/users/me/views/timecodes', {
             method: 'POST',
             body: JSON.stringify(batch.slice(_i3, _i3 + 50))
           });
         case 9:
-          _context7.n = 11;
+          _context6.n = 11;
           break;
         case 10:
-          _context7.p = 10;
-          _t7 = _context7.v;
+          _context6.p = 10;
+          _t6 = _context6.v;
         case 11:
           _i3 += 50;
-          _context7.n = 7;
+          _context6.n = 7;
           break;
         case 12:
-          return _context7.a(2);
+          return _context6.a(2);
       }
-    }, _callee7, null, [[8, 10]]);
+    }, _callee6, null, [[8, 10]]);
   }));
   return _pushAllTimecodes.apply(this, arguments);
 }
@@ -655,16 +655,16 @@ function syncCollFromAPI() {
   return _syncCollFromAPI.apply(this, arguments);
 } // ── Push all local collections to API (migration on login) ───────────
 function _syncCollFromAPI() {
-  _syncCollFromAPI = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee8() {
-    var c, fresh, anySuccess, favPage, favs, list, typeMap, _loop5, _i4, _typeMap, _t9;
-    return _regenerator().w(function (_context9) {
-      while (1) switch (_context9.p = _context9.n) {
+  _syncCollFromAPI = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee7() {
+    var c, fresh, anySuccess, favPage, favs, list, typeMap, _loop5, _i4, _typeMap, _t8;
+    return _regenerator().w(function (_context8) {
+      while (1) switch (_context8.p = _context8.n) {
         case 0:
           if (authToken) {
-            _context9.n = 1;
+            _context8.n = 1;
             break;
           }
-          return _context9.a(2);
+          return _context8.a(2);
         case 1:
           // Cloud is SOURCE OF TRUTH — replace local, don't merge
           c = Store.getColl();
@@ -677,17 +677,17 @@ function _syncCollFromAPI() {
             history: c.history || []
           };
           anySuccess = false; // 1. Favorites — replace
-          _context9.p = 2;
+          _context8.p = 2;
           favPage = 1;
         case 3:
           if (!true) {
-            _context9.n = 7;
+            _context8.n = 7;
             break;
           }
-          _context9.n = 4;
+          _context8.n = 4;
           return api("/accounts/users/me/favorites/releases?limit=50&page=".concat(favPage));
         case 4:
-          favs = _context9.v;
+          favs = _context8.v;
           list = Array.isArray(favs) ? favs : (favs === null || favs === void 0 ? void 0 : favs.data) || (favs === null || favs === void 0 ? void 0 : favs.list) || [];
           list.forEach(function (r) {
             if (r !== null && r !== void 0 && r.id) {
@@ -696,45 +696,45 @@ function _syncCollFromAPI() {
             }
           });
           if (!(list.length < 50)) {
-            _context9.n = 5;
+            _context8.n = 5;
             break;
           }
-          return _context9.a(3, 7);
+          return _context8.a(3, 7);
         case 5:
           favPage++;
           if (!(favPage > 20)) {
-            _context9.n = 6;
+            _context8.n = 6;
             break;
           }
-          return _context9.a(3, 7);
+          return _context8.a(3, 7);
         case 6:
-          _context9.n = 3;
+          _context8.n = 3;
           break;
         case 7:
           anySuccess = true;
-          _context9.n = 9;
+          _context8.n = 9;
           break;
         case 8:
-          _context9.p = 8;
-          _t9 = _context9.v;
+          _context8.p = 8;
+          _t8 = _context8.v;
         case 9:
           // 2. Each collection type — replace
           typeMap = [['WATCHING', 'watching'], ['PLANNED', 'planned'], ['WATCHED', 'completed'], ['ABANDONED', 'abandoned'], ['POSTPONED', 'abandoned']];
           _loop5 = /*#__PURE__*/_regenerator().m(function _loop5() {
-            var _typeMap$_i, apiType, localType, page, pageSize, res, _list, _t8;
-            return _regenerator().w(function (_context8) {
-              while (1) switch (_context8.p = _context8.n) {
+            var _typeMap$_i, apiType, localType, page, pageSize, res, _list, _t7;
+            return _regenerator().w(function (_context7) {
+              while (1) switch (_context7.p = _context7.n) {
                 case 0:
                   _typeMap$_i = _slicedToArray(_typeMap[_i4], 2), apiType = _typeMap$_i[0], localType = _typeMap$_i[1];
-                  _context8.p = 1;
+                  _context7.p = 1;
                   page = 1;
                   pageSize = 50;
                 case 2:
                   if (!true) {
-                    _context8.n = 6;
+                    _context7.n = 6;
                     break;
                   }
-                  _context8.n = 3;
+                  _context7.n = 3;
                   return api('/accounts/users/me/collections/releases', {
                     method: 'POST',
                     body: JSON.stringify({
@@ -744,7 +744,7 @@ function _syncCollFromAPI() {
                     })
                   });
                 case 3:
-                  res = _context8.v;
+                  res = _context7.v;
                   _list = Array.isArray(res) ? res : (res === null || res === void 0 ? void 0 : res.data) || (res === null || res === void 0 ? void 0 : res.list) || [];
                   _list.forEach(function (item) {
                     if (item !== null && item !== void 0 && item.id && !fresh[localType].includes(item.id)) {
@@ -753,42 +753,42 @@ function _syncCollFromAPI() {
                     }
                   });
                   if (!(_list.length < pageSize)) {
-                    _context8.n = 4;
+                    _context7.n = 4;
                     break;
                   }
-                  return _context8.a(3, 6);
+                  return _context7.a(3, 6);
                 case 4:
                   page++;
                   if (!(page > 20)) {
-                    _context8.n = 5;
+                    _context7.n = 5;
                     break;
                   }
-                  return _context8.a(3, 6);
+                  return _context7.a(3, 6);
                 case 5:
-                  _context8.n = 2;
+                  _context7.n = 2;
                   break;
                 case 6:
                   anySuccess = true;
-                  _context8.n = 8;
+                  _context7.n = 8;
                   break;
                 case 7:
-                  _context8.p = 7;
-                  _t8 = _context8.v;
+                  _context7.p = 7;
+                  _t7 = _context7.v;
                 case 8:
-                  return _context8.a(2);
+                  return _context7.a(2);
               }
             }, _loop5, null, [[1, 7]]);
           });
           _i4 = 0, _typeMap = typeMap;
         case 10:
           if (!(_i4 < _typeMap.length)) {
-            _context9.n = 12;
+            _context8.n = 12;
             break;
           }
-          return _context9.d(_regeneratorValues(_loop5()), 11);
+          return _context8.d(_regeneratorValues(_loop5()), 11);
         case 11:
           _i4++;
-          _context9.n = 10;
+          _context8.n = 10;
           break;
         case 12:
           // Only save if at least one request succeeded (avoid wiping on network error)
@@ -819,9 +819,9 @@ function _syncCollFromAPI() {
             });
           }
         case 13:
-          return _context9.a(2);
+          return _context8.a(2);
       }
-    }, _callee8, null, [[2, 8]]);
+    }, _callee7, null, [[2, 8]]);
   }));
   return _syncCollFromAPI.apply(this, arguments);
 }
@@ -829,25 +829,25 @@ function pushAllCollections() {
   return _pushAllCollections.apply(this, arguments);
 } // ── Full migration: local → cloud (called once on login) ─────────────
 function _pushAllCollections() {
-  _pushAllCollections = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee9() {
+  _pushAllCollections = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee8() {
     var _c$favorites;
-    var c, _loop6, _i5, _Object$entries, _t1;
-    return _regenerator().w(function (_context1) {
-      while (1) switch (_context1.p = _context1.n) {
+    var c, _loop6, _i5, _Object$entries, _t0;
+    return _regenerator().w(function (_context0) {
+      while (1) switch (_context0.p = _context0.n) {
         case 0:
           if (authToken) {
-            _context1.n = 1;
+            _context0.n = 1;
             break;
           }
-          return _context1.a(2);
+          return _context0.a(2);
         case 1:
           c = Store.getColl(); // Favorites
           if (!((_c$favorites = c.favorites) !== null && _c$favorites !== void 0 && _c$favorites.length)) {
-            _context1.n = 5;
+            _context0.n = 5;
             break;
           }
-          _context1.p = 2;
-          _context1.n = 3;
+          _context0.p = 2;
+          _context0.n = 3;
           return api('/accounts/users/me/favorites', {
             method: 'POST',
             body: JSON.stringify(c.favorites.map(function (id) {
@@ -857,27 +857,27 @@ function _pushAllCollections() {
             }))
           });
         case 3:
-          _context1.n = 5;
+          _context0.n = 5;
           break;
         case 4:
-          _context1.p = 4;
-          _t1 = _context1.v;
+          _context0.p = 4;
+          _t0 = _context0.v;
         case 5:
           _loop6 = /*#__PURE__*/_regenerator().m(function _loop6() {
             var _c$local;
-            var _Object$entries$_i, local, apiType, _t0;
-            return _regenerator().w(function (_context0) {
-              while (1) switch (_context0.p = _context0.n) {
+            var _Object$entries$_i, local, apiType, _t9;
+            return _regenerator().w(function (_context9) {
+              while (1) switch (_context9.p = _context9.n) {
                 case 0:
                   _Object$entries$_i = _slicedToArray(_Object$entries[_i5], 2), local = _Object$entries$_i[0], apiType = _Object$entries$_i[1];
                   if (!(!apiType || !((_c$local = c[local]) !== null && _c$local !== void 0 && _c$local.length))) {
-                    _context0.n = 1;
+                    _context9.n = 1;
                     break;
                   }
-                  return _context0.a(2, 1);
+                  return _context9.a(2, 1);
                 case 1:
-                  _context0.p = 1;
-                  _context0.n = 2;
+                  _context9.p = 1;
+                  _context9.n = 2;
                   return api('/accounts/users/me/collections', {
                     method: 'POST',
                     body: JSON.stringify(c[local].map(function (id) {
@@ -888,37 +888,37 @@ function _pushAllCollections() {
                     }))
                   });
                 case 2:
-                  _context0.n = 4;
+                  _context9.n = 4;
                   break;
                 case 3:
-                  _context0.p = 3;
-                  _t0 = _context0.v;
+                  _context9.p = 3;
+                  _t9 = _context9.v;
                 case 4:
-                  return _context0.a(2);
+                  return _context9.a(2);
               }
             }, _loop6, null, [[1, 3]]);
           });
           _i5 = 0, _Object$entries = Object.entries(COLL_TYPE_MAP);
         case 6:
           if (!(_i5 < _Object$entries.length)) {
-            _context1.n = 9;
+            _context0.n = 9;
             break;
           }
-          return _context1.d(_regeneratorValues(_loop6()), 7);
+          return _context0.d(_regeneratorValues(_loop6()), 7);
         case 7:
-          if (!_context1.v) {
-            _context1.n = 8;
+          if (!_context0.v) {
+            _context0.n = 8;
             break;
           }
-          return _context1.a(3, 8);
+          return _context0.a(3, 8);
         case 8:
           _i5++;
-          _context1.n = 6;
+          _context0.n = 6;
           break;
         case 9:
-          return _context1.a(2);
+          return _context0.a(2);
       }
-    }, _callee9, null, [[2, 4]]);
+    }, _callee8, null, [[2, 4]]);
   }));
   return _pushAllCollections.apply(this, arguments);
 }
@@ -926,26 +926,26 @@ function migrateLocalToCloud() {
   return _migrateLocalToCloud.apply(this, arguments);
 } // Push only local collection items that don't exist in cloud yet (additive, safe)
 function _migrateLocalToCloud() {
-  _migrateLocalToCloud = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee0() {
-    return _regenerator().w(function (_context10) {
-      while (1) switch (_context10.n) {
+  _migrateLocalToCloud = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee9() {
+    return _regenerator().w(function (_context1) {
+      while (1) switch (_context1.n) {
         case 0:
           setStatus('sync', 'Синхронизация...');
           // STEP 1: pull cloud data first (most important — don't lose cloud data)
-          _context10.n = 1;
+          _context1.n = 1;
           return Promise.all([syncCollFromAPI(), syncHistoryFromAPI()]);
         case 1:
-          _context10.n = 2;
+          _context1.n = 2;
           return pushAllTimecodes();
         case 2:
-          _context10.n = 3;
+          _context1.n = 3;
           return pushLocalOnlyCollections();
         case 3:
           setStatus('ok', 'Синхронизировано');
         case 4:
-          return _context10.a(2);
+          return _context1.a(2);
       }
-    }, _callee0);
+    }, _callee9);
   }));
   return _migrateLocalToCloud.apply(this, arguments);
 }
@@ -953,9 +953,105 @@ function pushLocalOnlyCollections() {
   return _pushLocalOnlyCollections.apply(this, arguments);
 } // ── Pull history from API ─────────────────────────────────────────────
 function _pushLocalOnlyCollections() {
-  _pushLocalOnlyCollections = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee1() {
+  _pushLocalOnlyCollections = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee0() {
     var _c$favorites2;
-    var c, _loop7, _i6, _Object$entries2, _t11;
+    var c, _loop7, _i6, _Object$entries2, _t10;
+    return _regenerator().w(function (_context11) {
+      while (1) switch (_context11.p = _context11.n) {
+        case 0:
+          if (authToken) {
+            _context11.n = 1;
+            break;
+          }
+          return _context11.a(2);
+        case 1:
+          c = Store.getColl(); // Favorites — just push all, API ignores duplicates
+          if (!((_c$favorites2 = c.favorites) !== null && _c$favorites2 !== void 0 && _c$favorites2.length)) {
+            _context11.n = 5;
+            break;
+          }
+          _context11.p = 2;
+          _context11.n = 3;
+          return api('/accounts/users/me/favorites', {
+            method: 'POST',
+            body: JSON.stringify(c.favorites.map(function (id) {
+              return {
+                release_id: id
+              };
+            }))
+          });
+        case 3:
+          _context11.n = 5;
+          break;
+        case 4:
+          _context11.p = 4;
+          _t10 = _context11.v;
+        case 5:
+          _loop7 = /*#__PURE__*/_regenerator().m(function _loop7() {
+            var _c$local2;
+            var _Object$entries2$_i, local, apiType, _t1;
+            return _regenerator().w(function (_context10) {
+              while (1) switch (_context10.p = _context10.n) {
+                case 0:
+                  _Object$entries2$_i = _slicedToArray(_Object$entries2[_i6], 2), local = _Object$entries2$_i[0], apiType = _Object$entries2$_i[1];
+                  if (!(!apiType || !((_c$local2 = c[local]) !== null && _c$local2 !== void 0 && _c$local2.length))) {
+                    _context10.n = 1;
+                    break;
+                  }
+                  return _context10.a(2, 1);
+                case 1:
+                  _context10.p = 1;
+                  _context10.n = 2;
+                  return api('/accounts/users/me/collections', {
+                    method: 'POST',
+                    body: JSON.stringify(c[local].map(function (id) {
+                      return {
+                        release_id: id,
+                        type_of_collection: apiType
+                      };
+                    }))
+                  });
+                case 2:
+                  _context10.n = 4;
+                  break;
+                case 3:
+                  _context10.p = 3;
+                  _t1 = _context10.v;
+                case 4:
+                  return _context10.a(2);
+              }
+            }, _loop7, null, [[1, 3]]);
+          });
+          _i6 = 0, _Object$entries2 = Object.entries(COLL_TYPE_MAP);
+        case 6:
+          if (!(_i6 < _Object$entries2.length)) {
+            _context11.n = 9;
+            break;
+          }
+          return _context11.d(_regeneratorValues(_loop7()), 7);
+        case 7:
+          if (!_context11.v) {
+            _context11.n = 8;
+            break;
+          }
+          return _context11.a(3, 8);
+        case 8:
+          _i6++;
+          _context11.n = 6;
+          break;
+        case 9:
+          return _context11.a(2);
+      }
+    }, _callee0, null, [[2, 4]]);
+  }));
+  return _pushLocalOnlyCollections.apply(this, arguments);
+}
+function syncHistoryFromAPI() {
+  return _syncHistoryFromAPI.apply(this, arguments);
+} // ── Throttled sync helper ────────────────────────────────────────────
+function _syncHistoryFromAPI() {
+  _syncHistoryFromAPI = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee1() {
+    var _c, seenReleases, page, pageSize, resp, list, _t11;
     return _regenerator().w(function (_context12) {
       while (1) switch (_context12.p = _context12.n) {
         case 0:
@@ -965,103 +1061,7 @@ function _pushLocalOnlyCollections() {
           }
           return _context12.a(2);
         case 1:
-          c = Store.getColl(); // Favorites — just push all, API ignores duplicates
-          if (!((_c$favorites2 = c.favorites) !== null && _c$favorites2 !== void 0 && _c$favorites2.length)) {
-            _context12.n = 5;
-            break;
-          }
-          _context12.p = 2;
-          _context12.n = 3;
-          return api('/accounts/users/me/favorites', {
-            method: 'POST',
-            body: JSON.stringify(c.favorites.map(function (id) {
-              return {
-                release_id: id
-              };
-            }))
-          });
-        case 3:
-          _context12.n = 5;
-          break;
-        case 4:
-          _context12.p = 4;
-          _t11 = _context12.v;
-        case 5:
-          _loop7 = /*#__PURE__*/_regenerator().m(function _loop7() {
-            var _c$local2;
-            var _Object$entries2$_i, local, apiType, _t10;
-            return _regenerator().w(function (_context11) {
-              while (1) switch (_context11.p = _context11.n) {
-                case 0:
-                  _Object$entries2$_i = _slicedToArray(_Object$entries2[_i6], 2), local = _Object$entries2$_i[0], apiType = _Object$entries2$_i[1];
-                  if (!(!apiType || !((_c$local2 = c[local]) !== null && _c$local2 !== void 0 && _c$local2.length))) {
-                    _context11.n = 1;
-                    break;
-                  }
-                  return _context11.a(2, 1);
-                case 1:
-                  _context11.p = 1;
-                  _context11.n = 2;
-                  return api('/accounts/users/me/collections', {
-                    method: 'POST',
-                    body: JSON.stringify(c[local].map(function (id) {
-                      return {
-                        release_id: id,
-                        type_of_collection: apiType
-                      };
-                    }))
-                  });
-                case 2:
-                  _context11.n = 4;
-                  break;
-                case 3:
-                  _context11.p = 3;
-                  _t10 = _context11.v;
-                case 4:
-                  return _context11.a(2);
-              }
-            }, _loop7, null, [[1, 3]]);
-          });
-          _i6 = 0, _Object$entries2 = Object.entries(COLL_TYPE_MAP);
-        case 6:
-          if (!(_i6 < _Object$entries2.length)) {
-            _context12.n = 9;
-            break;
-          }
-          return _context12.d(_regeneratorValues(_loop7()), 7);
-        case 7:
-          if (!_context12.v) {
-            _context12.n = 8;
-            break;
-          }
-          return _context12.a(3, 8);
-        case 8:
-          _i6++;
-          _context12.n = 6;
-          break;
-        case 9:
-          return _context12.a(2);
-      }
-    }, _callee1, null, [[2, 4]]);
-  }));
-  return _pushLocalOnlyCollections.apply(this, arguments);
-}
-function syncHistoryFromAPI() {
-  return _syncHistoryFromAPI.apply(this, arguments);
-} // ── Throttled sync helper ────────────────────────────────────────────
-function _syncHistoryFromAPI() {
-  _syncHistoryFromAPI = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee10() {
-    var _c, seenReleases, page, pageSize, resp, list, _t12;
-    return _regenerator().w(function (_context13) {
-      while (1) switch (_context13.p = _context13.n) {
-        case 0:
-          if (authToken) {
-            _context13.n = 1;
-            break;
-          }
-          return _context13.a(2);
-        case 1:
-          _context13.p = 1;
+          _context12.p = 1;
           _c = Store.getColl(); // History sorted by updated_at desc — each item is one watched episode
           // Multiple items can belong to same release — deduplicate by release id
           // Keep order: most recently watched release first
@@ -1070,13 +1070,13 @@ function _syncHistoryFromAPI() {
           pageSize = 10;
         case 2:
           if (!true) {
-            _context13.n = 6;
+            _context12.n = 6;
             break;
           }
-          _context13.n = 3;
+          _context12.n = 3;
           return api("/accounts/users/me/views/history?limit=".concat(pageSize, "&page=").concat(page));
         case 3:
-          resp = _context13.v;
+          resp = _context12.v;
           list = Array.isArray(resp) ? resp : (resp === null || resp === void 0 ? void 0 : resp.data) || (resp === null || resp === void 0 ? void 0 : resp.list) || [];
           list.forEach(function (item) {
             // item: { id, time, is_watched, release_episode_id, release_episode: { ...ep fields, release: {...} } }
@@ -1105,32 +1105,32 @@ function _syncHistoryFromAPI() {
             }
           });
           if (!(list.length < pageSize)) {
-            _context13.n = 4;
+            _context12.n = 4;
             break;
           }
-          return _context13.a(3, 6);
+          return _context12.a(3, 6);
         case 4:
           page++;
           if (!(page > 10)) {
-            _context13.n = 5;
+            _context12.n = 5;
             break;
           }
-          return _context13.a(3, 6);
+          return _context12.a(3, 6);
         case 5:
-          _context13.n = 2;
+          _context12.n = 2;
           break;
         case 6:
           Store.set('alv_coll', _c);
           if (pg.cur === 'collections' && curCollTab === 'history') renderCollTab('history');
-          _context13.n = 8;
+          _context12.n = 8;
           break;
         case 7:
-          _context13.p = 7;
-          _t12 = _context13.v;
+          _context12.p = 7;
+          _t11 = _context12.v;
         case 8:
-          return _context13.a(2);
+          return _context12.a(2);
       }
-    }, _callee10, null, [[1, 7]]);
+    }, _callee1, null, [[1, 7]]);
   }));
   return _syncHistoryFromAPI.apply(this, arguments);
 }
@@ -1140,33 +1140,33 @@ function _doCollSync() {
   return _doCollSync2.apply(this, arguments);
 } // ── Full pull on startup ──────────────────────────────────────────────
 function _doCollSync2() {
-  _doCollSync2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee11() {
-    return _regenerator().w(function (_context14) {
-      while (1) switch (_context14.p = _context14.n) {
+  _doCollSync2 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee10() {
+    return _regenerator().w(function (_context13) {
+      while (1) switch (_context13.p = _context13.n) {
         case 0:
           if (!_syncInProgress) {
-            _context14.n = 1;
+            _context13.n = 1;
             break;
           }
-          return _context14.a(2);
+          return _context13.a(2);
         case 1:
           _syncInProgress = true;
-          _context14.p = 2;
-          _context14.n = 3;
+          _context13.p = 2;
+          _context13.n = 3;
           return syncCollFromAPI();
         case 3:
-          _context14.n = 4;
+          _context13.n = 4;
           return syncHistoryFromAPI();
         case 4:
           _lastCollSync = Date.now();
         case 5:
-          _context14.p = 5;
+          _context13.p = 5;
           _syncInProgress = false;
-          return _context14.f(5);
+          return _context13.f(5);
         case 6:
-          return _context14.a(2);
+          return _context13.a(2);
       }
-    }, _callee11, null, [[2,, 5, 6]]);
+    }, _callee10, null, [[2,, 5, 6]]);
   }));
   return _doCollSync2.apply(this, arguments);
 }
@@ -1174,25 +1174,25 @@ function syncOnStartup() {
   return _syncOnStartup.apply(this, arguments);
 } // ── Single collection change to API ──────────────────────────────────
 function _syncOnStartup() {
-  _syncOnStartup = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee12() {
-    return _regenerator().w(function (_context15) {
-      while (1) switch (_context15.n) {
+  _syncOnStartup = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee11() {
+    return _regenerator().w(function (_context14) {
+      while (1) switch (_context14.n) {
         case 0:
           if (authToken) {
-            _context15.n = 1;
+            _context14.n = 1;
             break;
           }
-          return _context15.a(2);
+          return _context14.a(2);
         case 1:
           setStatus('sync', 'Загрузка данных...');
-          _context15.n = 2;
+          _context14.n = 2;
           return _doCollSync();
         case 2:
           setStatus('ok', 'Данные загружены');
         case 3:
-          return _context15.a(2);
+          return _context14.a(2);
       }
-    }, _callee12);
+    }, _callee11);
   }));
   return _syncOnStartup.apply(this, arguments);
 }
@@ -1200,28 +1200,28 @@ function syncCollToAPI(_x5, _x6, _x7) {
   return _syncCollToAPI.apply(this, arguments);
 }
 function _syncCollToAPI() {
-  _syncCollToAPI = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee13(type, id, add) {
-    var ep, apiType, _ep, _t13;
-    return _regenerator().w(function (_context16) {
-      while (1) switch (_context16.p = _context16.n) {
+  _syncCollToAPI = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee12(type, id, add) {
+    var ep, apiType, _ep, _t12;
+    return _regenerator().w(function (_context15) {
+      while (1) switch (_context15.p = _context15.n) {
         case 0:
           if (authToken) {
-            _context16.n = 1;
+            _context15.n = 1;
             break;
           }
-          return _context16.a(2);
+          return _context15.a(2);
         case 1:
-          _context16.p = 1;
+          _context15.p = 1;
           if (!(type === 'favorites')) {
-            _context16.n = 5;
+            _context15.n = 5;
             break;
           }
           ep = '/accounts/users/me/favorites';
           if (!add) {
-            _context16.n = 3;
+            _context15.n = 3;
             break;
           }
-          _context16.n = 2;
+          _context15.n = 2;
           return api(ep, {
             method: 'POST',
             body: JSON.stringify([{
@@ -1229,10 +1229,10 @@ function _syncCollToAPI() {
             }])
           });
         case 2:
-          _context16.n = 4;
+          _context15.n = 4;
           break;
         case 3:
-          _context16.n = 4;
+          _context15.n = 4;
           return api(ep, {
             method: 'DELETE',
             body: JSON.stringify([{
@@ -1240,22 +1240,22 @@ function _syncCollToAPI() {
             }])
           });
         case 4:
-          _context16.n = 9;
+          _context15.n = 9;
           break;
         case 5:
           apiType = COLL_TYPE_MAP[type];
           if (apiType) {
-            _context16.n = 6;
+            _context15.n = 6;
             break;
           }
-          return _context16.a(2);
+          return _context15.a(2);
         case 6:
           _ep = '/accounts/users/me/collections';
           if (!add) {
-            _context16.n = 8;
+            _context15.n = 8;
             break;
           }
-          _context16.n = 7;
+          _context15.n = 7;
           return api(_ep, {
             method: 'POST',
             body: JSON.stringify([{
@@ -1264,10 +1264,10 @@ function _syncCollToAPI() {
             }])
           });
         case 7:
-          _context16.n = 9;
+          _context15.n = 9;
           break;
         case 8:
-          _context16.n = 9;
+          _context15.n = 9;
           return api(_ep, {
             method: 'DELETE',
             body: JSON.stringify([{
@@ -1275,15 +1275,15 @@ function _syncCollToAPI() {
             }])
           });
         case 9:
-          _context16.n = 11;
+          _context15.n = 11;
           break;
         case 10:
-          _context16.p = 10;
-          _t13 = _context16.v;
+          _context15.p = 10;
+          _t12 = _context15.v;
         case 11:
-          return _context16.a(2);
+          return _context15.a(2);
       }
-    }, _callee13, null, [[1, 10]]);
+    }, _callee12, null, [[1, 10]]);
   }));
   return _syncCollToAPI.apply(this, arguments);
 }
@@ -1678,24 +1678,24 @@ function maybeLoadMoreCards(_x8) {
   return _maybeLoadMoreCards.apply(this, arguments);
 }
 function _maybeLoadMoreCards() {
-  _maybeLoadMoreCards = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee14(rowI) {
+  _maybeLoadMoreCards = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee13(rowI) {
     var row, _yield$fetchRowPage, list, hasMore, nextPage, _row$releases2, _rowPos$rowI2;
-    return _regenerator().w(function (_context17) {
-      while (1) switch (_context17.p = _context17.n) {
+    return _regenerator().w(function (_context16) {
+      while (1) switch (_context16.p = _context16.n) {
         case 0:
           row = homeRows[rowI];
           if (!(!row || row.stub || row.loading || !row.hasMore || !row.filters)) {
-            _context17.n = 1;
+            _context16.n = 1;
             break;
           }
-          return _context17.a(2);
+          return _context16.a(2);
         case 1:
           row.loading = true;
-          _context17.p = 2;
-          _context17.n = 3;
+          _context16.p = 2;
+          _context16.n = 3;
           return fetchRowPage(row.filters, row.nextPage, CARDS_PER_PAGE);
         case 3:
-          _yield$fetchRowPage = _context17.v;
+          _yield$fetchRowPage = _context16.v;
           list = _yield$fetchRowPage.list;
           hasMore = _yield$fetchRowPage.hasMore;
           nextPage = _yield$fetchRowPage.nextPage;
@@ -1708,13 +1708,13 @@ function _maybeLoadMoreCards() {
             row.hasMore = false;
           }
         case 4:
-          _context17.p = 4;
+          _context16.p = 4;
           row.loading = false;
-          return _context17.f(4);
+          return _context16.f(4);
         case 5:
-          return _context17.a(2);
+          return _context16.a(2);
       }
-    }, _callee14, null, [[2,, 4, 5]]);
+    }, _callee13, null, [[2,, 4, 5]]);
   }));
   return _maybeLoadMoreCards.apply(this, arguments);
 }
@@ -1861,16 +1861,16 @@ function loadGenres() {
   return _loadGenres.apply(this, arguments);
 }
 function _loadGenres() {
-  _loadGenres = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee15() {
-    var d, list, wrap, _t14;
-    return _regenerator().w(function (_context18) {
-      while (1) switch (_context18.p = _context18.n) {
+  _loadGenres = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee14() {
+    var d, list, wrap, _t13;
+    return _regenerator().w(function (_context17) {
+      while (1) switch (_context17.p = _context17.n) {
         case 0:
-          _context18.p = 0;
-          _context18.n = 1;
+          _context17.p = 0;
+          _context17.n = 1;
           return api('/anime/genres');
         case 1:
-          d = _context18.v;
+          d = _context17.v;
           list = Array.isArray(d) ? d : (d === null || d === void 0 ? void 0 : d.data) || [];
           wrap = $('fGenres');
           wrap.innerHTML = '';
@@ -1882,13 +1882,13 @@ function _loadGenres() {
             b.textContent = g.name;
             wrap.appendChild(b);
           });
-          return _context18.a(2, list);
+          return _context17.a(2, list);
         case 2:
-          _context18.p = 2;
-          _t14 = _context18.v;
-          return _context18.a(2, []);
+          _context17.p = 2;
+          _t13 = _context17.v;
+          return _context17.a(2, []);
       }
-    }, _callee15, null, [[0, 2]]);
+    }, _callee14, null, [[0, 2]]);
   }));
   return _loadGenres.apply(this, arguments);
 }
@@ -1897,22 +1897,22 @@ function loadSchedule() {
   return _loadSchedule.apply(this, arguments);
 }
 function _loadSchedule() {
-  _loadSchedule = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee16() {
-    var d, items, _t15;
-    return _regenerator().w(function (_context19) {
-      while (1) switch (_context19.p = _context19.n) {
+  _loadSchedule = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee15() {
+    var d, items, _t14;
+    return _regenerator().w(function (_context18) {
+      while (1) switch (_context18.p = _context18.n) {
         case 0:
           if (!_scheduleLoaded) {
-            _context19.n = 1;
+            _context18.n = 1;
             break;
           }
-          return _context19.a(2);
+          return _context18.a(2);
         case 1:
-          _context19.p = 1;
-          _context19.n = 2;
+          _context18.p = 1;
+          _context18.n = 2;
           return api('/anime/schedule/week');
         case 2:
-          d = _context19.v;
+          d = _context18.v;
           items = Array.isArray(d) ? d : (d === null || d === void 0 ? void 0 : d.data) || [];
           renderSchedule(items);
           _scheduleLoaded = true;
@@ -1923,16 +1923,16 @@ function _loadSchedule() {
               if (el) el.scrollTop = _pageScrollPos['schedule'];
             });
           }
-          _context19.n = 4;
+          _context18.n = 4;
           break;
         case 3:
-          _context19.p = 3;
-          _t15 = _context19.v;
+          _context18.p = 3;
+          _t14 = _context18.v;
           renderSchedule([]);
         case 4:
-          return _context19.a(2);
+          return _context18.a(2);
       }
-    }, _callee16, null, [[1, 3]]);
+    }, _callee15, null, [[1, 3]]);
   }));
   return _loadSchedule.apply(this, arguments);
 }
@@ -1964,21 +1964,21 @@ function loadCatalog() {
   return _loadCatalog.apply(this, arguments);
 } // ── Global event delegation для всіх карток ────────────────────────────────
 function _loadCatalog() {
-  _loadCatalog = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee17() {
+  _loadCatalog = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee16() {
     var reset,
       data,
       list,
-      _args20 = arguments,
-      _t16;
-    return _regenerator().w(function (_context20) {
-      while (1) switch (_context20.p = _context20.n) {
+      _args19 = arguments,
+      _t15;
+    return _regenerator().w(function (_context19) {
+      while (1) switch (_context19.p = _context19.n) {
         case 0:
-          reset = _args20.length > 0 && _args20[0] !== undefined ? _args20[0] : false;
+          reset = _args19.length > 0 && _args19[0] !== undefined ? _args19[0] : false;
           if (!catLoading) {
-            _context20.n = 1;
+            _context19.n = 1;
             break;
           }
-          return _context20.a(2);
+          return _context19.a(2);
         case 1:
           catLoading = true;
           if (reset) {
@@ -1986,15 +1986,15 @@ function _loadCatalog() {
             catReleases = [];
             $('catGrid').innerHTML = '<div class="cat-info">⏳ Загрузка...</div>';
           }
-          _context20.p = 2;
-          _context20.n = 3;
+          _context19.p = 2;
+          _context19.n = 3;
           return api('/anime/catalog/releases?' + getFilterParams());
         case 3:
-          data = _context20.v;
+          data = _context19.v;
           list = Array.isArray(data) ? data : (data === null || data === void 0 ? void 0 : data.data) || (data === null || data === void 0 ? void 0 : data.list) || [];
           if (reset) $('catGrid').innerHTML = '';
           if (!(!list.length && reset)) {
-            _context20.n = 4;
+            _context19.n = 4;
             break;
           }
           $('catGrid').innerHTML = '<div class="cat-info">Ничего не найдено</div>';
@@ -2002,7 +2002,7 @@ function _loadCatalog() {
           if (pg.cur === 'catalog') {
             focCatSearch();
           }
-          return _context20.a(2);
+          return _context19.a(2);
         case 4:
           list.forEach(function (r) {
             Store.cacheRelease(r);
@@ -2014,23 +2014,23 @@ function _loadCatalog() {
           if (reset && pg.cur === 'catalog') {
             focCatGrid(0, 0);
           }
-          _context20.n = 6;
+          _context19.n = 6;
           break;
         case 5:
-          _context20.p = 5;
-          _t16 = _context20.v;
+          _context19.p = 5;
+          _t15 = _context19.v;
           if (reset) $('catGrid').innerHTML = '<div class="cat-info">Ошибка загрузки</div>';
           if (reset && pg.cur === 'catalog') {
             focCatSearch();
           }
         case 6:
-          _context20.p = 6;
+          _context19.p = 6;
           catLoading = false;
-          return _context20.f(6);
+          return _context19.f(6);
         case 7:
-          return _context20.a(2);
+          return _context19.a(2);
       }
-    }, _callee17, null, [[2, 5, 6, 7]]);
+    }, _callee16, null, [[2, 5, 6, 7]]);
   }));
   return _loadCatalog.apply(this, arguments);
 }
@@ -2219,10 +2219,10 @@ function renderCollTab(_x9) {
   return _renderCollTab.apply(this, arguments);
 }
 function _renderCollTab() {
-  _renderCollTab = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee20(type) {
+  _renderCollTab = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee19(type) {
     var grid, coll, ids, emptyMsg, missing, CHUNK, i, shown, needProgress;
-    return _regenerator().w(function (_context23) {
-      while (1) switch (_context23.n) {
+    return _regenerator().w(function (_context22) {
+      while (1) switch (_context22.n) {
         case 0:
           curCollTab = type;
           grid = $('collGrid');
@@ -2231,11 +2231,11 @@ function _renderCollTab() {
           ids = coll[type] || [];
           emptyMsg = type === 'history' ? 'Вы ещё ничего не смотрели' : 'Коллекция пуста';
           if (ids.length) {
-            _context23.n = 1;
+            _context22.n = 1;
             break;
           }
           grid.innerHTML = "<div class=\"coll-empty\"><div class=\"coll-empty-ic\">".concat(type === 'history' ? '🕐' : '📂', "</div><div>").concat(emptyMsg, "</div></div>");
-          return _context23.a(2);
+          return _context22.a(2);
         case 1:
           // Показуємо skeleton поки грузиться
           ids.forEach(function () {
@@ -2248,71 +2248,71 @@ function _renderCollTab() {
             return !Store.getCachedRelease(id);
           });
           if (!missing.length) {
-            _context23.n = 4;
+            _context22.n = 4;
             break;
           }
           CHUNK = 8;
           i = 0;
         case 2:
           if (!(i < missing.length)) {
-            _context23.n = 4;
+            _context22.n = 4;
             break;
           }
-          _context23.n = 3;
+          _context22.n = 3;
           return Promise.allSettled(missing.slice(i, i + CHUNK).map(/*#__PURE__*/function () {
-            var _ref5 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee18(id) {
-              var key, r, _r, _t17, _t18;
-              return _regenerator().w(function (_context21) {
-                while (1) switch (_context21.p = _context21.n) {
+            var _ref4 = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee17(id) {
+              var key, r, _r, _t16, _t17;
+              return _regenerator().w(function (_context20) {
+                while (1) switch (_context20.p = _context20.n) {
                   case 0:
                     key = Store.getAlias(id) || id;
-                    _context21.p = 1;
-                    _context21.n = 2;
+                    _context20.p = 1;
+                    _context20.n = 2;
                     return api('/anime/releases/' + key);
                   case 2:
-                    r = _context21.v;
+                    r = _context20.v;
                     if (r !== null && r !== void 0 && r.id) Store.cacheRelease(r);
-                    _context21.n = 8;
+                    _context20.n = 8;
                     break;
                   case 3:
-                    _context21.p = 3;
-                    _t17 = _context21.v;
-                    if (!((_t17 === null || _t17 === void 0 ? void 0 : _t17.code) === 404)) {
-                      _context21.n = 4;
+                    _context20.p = 3;
+                    _t16 = _context20.v;
+                    if (!((_t16 === null || _t16 === void 0 ? void 0 : _t16.code) === 404)) {
+                      _context20.n = 4;
                       break;
                     }
                     _removeInvalidId(id);
-                    _context21.n = 8;
+                    _context20.n = 8;
                     break;
                   case 4:
                     if (!(key !== id)) {
-                      _context21.n = 8;
+                      _context20.n = 8;
                       break;
                     }
-                    _context21.p = 5;
-                    _context21.n = 6;
+                    _context20.p = 5;
+                    _context20.n = 6;
                     return api('/anime/releases/' + id);
                   case 6:
-                    _r = _context21.v;
+                    _r = _context20.v;
                     if (_r !== null && _r !== void 0 && _r.id) Store.cacheRelease(_r);
-                    _context21.n = 8;
+                    _context20.n = 8;
                     break;
                   case 7:
-                    _context21.p = 7;
-                    _t18 = _context21.v;
-                    if ((_t18 === null || _t18 === void 0 ? void 0 : _t18.code) === 404) _removeInvalidId(id);
+                    _context20.p = 7;
+                    _t17 = _context20.v;
+                    if ((_t17 === null || _t17 === void 0 ? void 0 : _t17.code) === 404) _removeInvalidId(id);
                   case 8:
-                    return _context21.a(2);
+                    return _context20.a(2);
                 }
-              }, _callee18, null, [[5, 7], [1, 3]]);
+              }, _callee17, null, [[5, 7], [1, 3]]);
             }));
-            return function (_x19) {
-              return _ref5.apply(this, arguments);
+            return function (_x16) {
+              return _ref4.apply(this, arguments);
             };
           }()));
         case 3:
           i += CHUNK;
-          _context23.n = 2;
+          _context22.n = 2;
           break;
         case 4:
           grid.innerHTML = '';
@@ -2355,45 +2355,45 @@ function _renderCollTab() {
               return !(Store._pidx[String(id)] || []).length;
             });
             if (needProgress.length) {
-              _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee19() {
-                var _iterator3, _step3, id, r2, epsTot, pct, coll2, card, bar, _t19;
-                return _regenerator().w(function (_context22) {
-                  while (1) switch (_context22.p = _context22.n) {
+              _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee18() {
+                var _iterator3, _step3, id, r2, epsTot, pct, coll2, card, bar, _t18;
+                return _regenerator().w(function (_context21) {
+                  while (1) switch (_context21.p = _context21.n) {
                     case 0:
                       _iterator3 = _createForOfIteratorHelper(needProgress.slice(0, 10));
-                      _context22.p = 1;
+                      _context21.p = 1;
                       _iterator3.s();
                     case 2:
                       if ((_step3 = _iterator3.n()).done) {
-                        _context22.n = 7;
+                        _context21.n = 7;
                         break;
                       }
                       id = _step3.value;
-                      _context22.n = 3;
+                      _context21.n = 3;
                       return pullTimecodes(id);
                     case 3:
                       // Update card progress bar after pull
                       r2 = Store.getCachedRelease(id);
                       if (r2) {
-                        _context22.n = 4;
+                        _context21.n = 4;
                         break;
                       }
-                      return _context22.a(3, 6);
+                      return _context21.a(3, 6);
                     case 4:
                       epsTot = r2.episodes_total || r2._epsCount || 0;
                       pct = Store.getTotalProgress(String(id), epsTot);
                       coll2 = Store.getColl();
                       if ((coll2.completed || []).includes(id) || (coll2.completed || []).map(String).includes(String(id))) pct = 100;
                       if (!(pct > 0)) {
-                        _context22.n = 6;
+                        _context21.n = 6;
                         break;
                       }
                       card = grid.querySelector(".card[data-rid=\"".concat(id, "\"]"));
                       if (card) {
-                        _context22.n = 5;
+                        _context21.n = 5;
                         break;
                       }
-                      return _context22.a(3, 6);
+                      return _context21.a(3, 6);
                     case 5:
                       bar = card.querySelector('.c-prog');
                       if (!bar) {
@@ -2404,30 +2404,30 @@ function _renderCollTab() {
                       }
                       bar.querySelector('.c-prog-f').style.width = pct + '%';
                     case 6:
-                      _context22.n = 2;
+                      _context21.n = 2;
                       break;
                     case 7:
-                      _context22.n = 9;
+                      _context21.n = 9;
                       break;
                     case 8:
-                      _context22.p = 8;
-                      _t19 = _context22.v;
-                      _iterator3.e(_t19);
+                      _context21.p = 8;
+                      _t18 = _context21.v;
+                      _iterator3.e(_t18);
                     case 9:
-                      _context22.p = 9;
+                      _context21.p = 9;
                       _iterator3.f();
-                      return _context22.f(9);
+                      return _context21.f(9);
                     case 10:
-                      return _context22.a(2);
+                      return _context21.a(2);
                   }
-                }, _callee19, null, [[1, 8, 9, 10]]);
+                }, _callee18, null, [[1, 8, 9, 10]]);
               }))();
             }
           }
         case 5:
-          return _context23.a(2);
+          return _context22.a(2);
       }
-    }, _callee20);
+    }, _callee19);
   }));
   return _renderCollTab.apply(this, arguments);
 }
@@ -2470,15 +2470,15 @@ function openDetail(_x0) {
   return _openDetail.apply(this, arguments);
 }
 function _openDetail() {
-  _openDetail = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee21(idx) {
-    return _regenerator().w(function (_context24) {
-      while (1) switch (_context24.n) {
+  _openDetail = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee20(idx) {
+    return _regenerator().w(function (_context23) {
+      while (1) switch (_context23.n) {
         case 0:
           openDetailRelease(releases[idx]);
         case 1:
-          return _context24.a(2);
+          return _context23.a(2);
       }
-    }, _callee21);
+    }, _callee20);
   }));
   return _openDetail.apply(this, arguments);
 }
@@ -2487,17 +2487,17 @@ function openDetailRelease(_x1) {
 } // Determine if episode is considered "done"
 // Done = reached ending start time, OR 90%+ watched if no ending data
 function _openDetailRelease() {
-  _openDetailRelease = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee23(r) {
+  _openDetailRelease = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee22(r) {
     var _r$season, _r$season2, _$18;
-    var url, bdgs, fav0, seasonMap, seasonName, genres, dur, durStr, epsTotal, epsStr, COLLS, lastProg, hasProgress, detail, eps, realTotal, metaEl, d2, durStr2, _metaEl, allK, totalK, dk, dv, fr, franchises, relMap, allItems, _t21, _t22;
-    return _regenerator().w(function (_context26) {
-      while (1) switch (_context26.p = _context26.n) {
+    var url, bdgs, fav0, seasonMap, seasonName, genres, dur, durStr, epsTotal, epsStr, COLLS, lastProg, hasProgress, detail, eps, realTotal, metaEl, d2, durStr2, _metaEl, allK, totalK, dk, dv, fr, franchises, relMap, allItems, _t20, _t21;
+    return _regenerator().w(function (_context25) {
+      while (1) switch (_context25.p = _context25.n) {
         case 0:
           if (r) {
-            _context26.n = 1;
+            _context25.n = 1;
             break;
           }
-          return _context26.a(2);
+          return _context25.a(2);
         case 1:
           detRelease = r;
           Store.cacheRelease(r);
@@ -2582,10 +2582,10 @@ function _openDetailRelease() {
             });
           });
           // [progress block moved below pullTimecodes]
-          (_$18 = $('detReset')) === null || _$18 === void 0 || _$18.addEventListener('click', /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee22() {
-            var prefix, epIdsToDelete, ids, _t20;
-            return _regenerator().w(function (_context25) {
-              while (1) switch (_context25.p = _context25.n) {
+          (_$18 = $('detReset')) === null || _$18 === void 0 || _$18.addEventListener('click', /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee21() {
+            var prefix, epIdsToDelete, ids, _t19;
+            return _regenerator().w(function (_context24) {
+              while (1) switch (_context24.p = _context24.n) {
                 case 0:
                   // Collect ep IDs from localStorage index before clearing
                   Store._buildIdx();
@@ -2599,18 +2599,18 @@ function _openDetailRelease() {
                   Store.removeHistory(r.id);
                   // Delete timecodes from cloud — await it
                   if (!authToken) {
-                    _context25.n = 4;
+                    _context24.n = 4;
                     break;
                   }
                   ids = epIdsToDelete.length ? epIdsToDelete : playerEps.map(function (ep) {
                     return String(ep.id);
                   });
                   if (!ids.length) {
-                    _context25.n = 4;
+                    _context24.n = 4;
                     break;
                   }
-                  _context25.p = 1;
-                  _context25.n = 2;
+                  _context24.p = 1;
+                  _context24.n = 2;
                   return api('/accounts/users/me/views/timecodes', {
                     method: 'DELETE',
                     body: JSON.stringify(ids.map(function (id) {
@@ -2620,11 +2620,11 @@ function _openDetailRelease() {
                     }))
                   });
                 case 2:
-                  _context25.n = 4;
+                  _context24.n = 4;
                   break;
                 case 3:
-                  _context25.p = 3;
-                  _t20 = _context25.v;
+                  _context24.p = 3;
+                  _t19 = _context24.v;
                 case 4:
                   // Remove from collGrid if history tab is open
                   if (curCollTab === 'history') {
@@ -2639,9 +2639,9 @@ function _openDetailRelease() {
                   refreshDetActBtn(r);
                   if (playerEps.length) renderDetailEps(r.id, playerEps);
                 case 5:
-                  return _context25.a(2);
+                  return _context24.a(2);
               }
-            }, _callee22, null, [[1, 3]]);
+            }, _callee21, null, [[1, 3]]);
           })));
           $('detEps').innerHTML = '<div style="color:var(--t3);font-size:13px">Загрузка серий...</div>';
           $('detRelated').innerHTML = '';
@@ -2655,7 +2655,7 @@ function _openDetailRelease() {
           $('detPlay').classList.add('foc');
           // load episodes
           // Pull timecodes from cloud for this release
-          _context26.n = 2;
+          _context25.n = 2;
           return pullTimecodes(r.id);
         case 2:
           // Check for resume progress
@@ -2679,11 +2679,11 @@ function _openDetailRelease() {
             startPlayer();
             window._forceStart = undefined;
           });
-          _context26.p = 3;
-          _context26.n = 4;
+          _context25.p = 3;
+          _context25.n = 4;
           return api('/anime/releases/' + (r.alias || r.id));
         case 4:
-          detail = _context26.v;
+          detail = _context25.v;
           eps = (detail === null || detail === void 0 ? void 0 : detail.episodes) || []; // patch real episode count from loaded data
           realTotal = (detail === null || detail === void 0 ? void 0 : detail.episodes_total) || eps.length || 0;
           if (realTotal > 0) {
@@ -2738,19 +2738,19 @@ function _openDetailRelease() {
           playerEps = eps;
           // Refresh button now that episodes are loaded — but skip if player opened meanwhile
           if (nav.zone !== 'player') refreshDetActBtn(r);
-          _context26.n = 6;
+          _context25.n = 6;
           break;
         case 5:
-          _context26.p = 5;
-          _t21 = _context26.v;
+          _context25.p = 5;
+          _t20 = _context25.v;
           $('detEps').innerHTML = "<div style=\"color:var(--t3);font-size:13px\">".concat(authToken ? 'Не удалось загрузить серии' : 'Нужна авторизация для серий', "</div>");
           playerEps = [];
         case 6:
-          _context26.p = 6;
-          _context26.n = 7;
+          _context25.p = 6;
+          _context25.n = 7;
           return api('/anime/franchises/release/' + r.id);
         case 7:
-          fr = _context26.v;
+          fr = _context25.v;
           // ── Normalise every possible AniLibria response shape ────────────────
           // Shape A: [ {franchise:{}, releases:[{release:{},sort_order:N},...]} ]
           // Shape B: {data:[ ... same ... ]}
@@ -2769,8 +2769,8 @@ function _openDetailRelease() {
               if (!(rr !== null && rr !== void 0 && rr.id)) return;
               var key = String(rr.id);
               if (!relMap.has(key)) {
-                var _ref8, _ref9, _rel$sort_order;
-                var ord = (_ref8 = (_ref9 = (_rel$sort_order = rel.sort_order) !== null && _rel$sort_order !== void 0 ? _rel$sort_order : rel.ordinal) !== null && _ref9 !== void 0 ? _ref9 : rel.position) !== null && _ref8 !== void 0 ? _ref8 : fi * 1000 + idx;
+                var _ref7, _ref8, _rel$sort_order;
+                var ord = (_ref7 = (_ref8 = (_rel$sort_order = rel.sort_order) !== null && _rel$sort_order !== void 0 ? _rel$sort_order : rel.ordinal) !== null && _ref8 !== void 0 ? _ref8 : rel.position) !== null && _ref7 !== void 0 ? _ref7 : fi * 1000 + idx;
                 relMap.set(key, {
                   rr: rr,
                   ord: ord,
@@ -2783,12 +2783,12 @@ function _openDetailRelease() {
           // ── Fallback: if still empty, API might return flat list of releases ─
           if (relMap.size === 0 && Array.isArray(fr)) {
             fr.forEach(function (rel, idx) {
-              var _ref0, _rel$sort_order2;
+              var _ref9, _rel$sort_order2;
               var rr = rel !== null && rel !== void 0 && rel.release && _typeof(rel.release) === 'object' ? rel.release : rel;
               if (!(rr !== null && rr !== void 0 && rr.id)) return;
               relMap.set(String(rr.id), {
                 rr: rr,
-                ord: (_ref0 = (_rel$sort_order2 = rel.sort_order) !== null && _rel$sort_order2 !== void 0 ? _rel$sort_order2 : rel.ordinal) !== null && _ref0 !== void 0 ? _ref0 : idx,
+                ord: (_ref9 = (_rel$sort_order2 = rel.sort_order) !== null && _rel$sort_order2 !== void 0 ? _rel$sort_order2 : rel.ordinal) !== null && _ref9 !== void 0 ? _ref9 : idx,
                 isCurrent: String(rr.id) === String(r.id)
               });
             });
@@ -2800,10 +2800,10 @@ function _openDetailRelease() {
           if (allItems.length > 1) {
             $('detRelBlock').style.display = 'block';
             $('detRelated').innerHTML = '';
-            allItems.forEach(function (_ref1) {
+            allItems.forEach(function (_ref0) {
               var _rel$type, _rel$type2;
-              var rel = _ref1.rr,
-                isCurrent = _ref1.isCurrent;
+              var rel = _ref0.rr,
+                isCurrent = _ref0.isCurrent;
               Store.cacheRelease(rel);
               var rurl = getPoster(rel);
               var typeLabel = (rel === null || rel === void 0 || (_rel$type = rel.type) === null || _rel$type === void 0 ? void 0 : _rel$type.description) || (rel === null || rel === void 0 || (_rel$type2 = rel.type) === null || _rel$type2 === void 0 ? void 0 : _rel$type2.value) || '';
@@ -2818,16 +2818,16 @@ function _openDetailRelease() {
               $('detRelated').appendChild(el);
             });
           }
-          _context26.n = 9;
+          _context25.n = 9;
           break;
         case 8:
-          _context26.p = 8;
-          _t22 = _context26.v;
-          console.error('[related] error:', _t22);
+          _context25.p = 8;
+          _t21 = _context25.v;
+          console.error('[related] error:', _t21);
         case 9:
-          return _context26.a(2);
+          return _context25.a(2);
       }
-    }, _callee23, null, [[6, 8], [3, 5]]);
+    }, _callee22, null, [[6, 8], [3, 5]]);
   }));
   return _openDetailRelease.apply(this, arguments);
 }
@@ -2921,8 +2921,7 @@ function closeDetail() {
   }
   applyZoneFocus();
 }
-var hlsInst = null,
-  ctrlTimer = null,
+var ctrlTimer = null,
   saveTimer = null;
 function startPlayer() {
   if (!playerEps.length) {
@@ -3062,19 +3061,18 @@ function buildEpStrip() {
 var engineNames = {
   auto: 'Авто',
   native: 'Встроенный',
-  hls: 'HLS.js',
-  legacy: 'HLS.js Legacy',
   shaka: 'Shaka Player',
   videojs: 'Video.js'
 };
 var engineFiles = {
-  hls: 'hls.js@1.7.5',
-  legacy: 'legacy',
   shaka: 'shaka-player@4.16.59',
   videojs: 'video.js@8.24.2'
 };
 var playerEngine = Store.get('philips_player', 'auto');
-if (!Object.keys(engineNames).includes(playerEngine)) playerEngine = 'auto';
+if (!Object.keys(engineNames).includes(playerEngine)) {
+  playerEngine = 'auto';
+  Store.set('philips_player', playerEngine);
+}
 var actualEngine = null;
 var externalPlayer = null;
 var pendingEngines = {};
@@ -3124,8 +3122,6 @@ $('pcEngine').addEventListener('click', function (event) {
 updateEngineLabel();
 function engineLibrary(id) {
   return {
-    legacy: window.LegacyHls,
-    hls: window.Hls,
     videojs: window.videojs,
     shaka: window.shaka
   }[id];
@@ -3145,125 +3141,19 @@ function loadEngine(id) {
         if (ok && engineLibrary(id)) resolve(engineLibrary(id));else reject(new Error('Engine unavailable: ' + id));
       }
       script.onload = function () {
-        if (id === 'legacy' && window.Hls && window.Hls.version === '1.4.12') {
-          window.LegacyHls = window.Hls;
-          window.Hls = window.ModernHls;
-        }
-        if (id === 'hls') window.ModernHls = window.Hls;
-        finish(true);
+        return finish(true);
       };
       script.onerror = function () {
         return finish(false);
       };
-      script.src = id === 'legacy' ? 'js/hls.min.js?v=122' : 'js/engines/' + engineFiles[id] + '.js';
+      script.src = 'js/engines/' + engineFiles[id] + '.js';
       document.head.appendChild(script);
     });
   }
   return pendingEngines[id];
 }
-function ensureHls(cb, force) {
-  if (!force && (_isSamsung || _isPhilipsDevice && $('vid').canPlayType('application/vnd.apple.mpegurl'))) {
-    cb();
-    return;
-  }
-  loadEngine('hls').then(cb, function () {
-    return cb();
-  });
-}
 function usePhilipsHls(video) {
   return _isPhilipsDevice && !!video.canPlayType('application/vnd.apple.mpegurl');
-}
-function refreshStreamUrl(_x10, _x11, _x12) {
-  return _refreshStreamUrl.apply(this, arguments);
-}
-function _refreshStreamUrl() {
-  _refreshStreamUrl = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee24(ep, quality, url) {
-    var release, _fresh, next, _t23;
-    return _regenerator().w(function (_context27) {
-      while (1) switch (_context27.p = _context27.n) {
-        case 0:
-          if (!(!detRelease || !detRelease.id || !ep || !ep.id || !/^hls_(480|720|1080)$/.test(quality))) {
-            _context27.n = 1;
-            break;
-          }
-          return _context27.a(2, url);
-        case 1:
-          _context27.p = 1;
-          _context27.n = 2;
-          return api('/anime/releases/' + detRelease.id);
-        case 2:
-          release = _context27.v;
-          _fresh = release.episodes.find(function (item) {
-            return String(item.id) === String(ep.id);
-          });
-          if (!(_fresh && _fresh[quality])) {
-            _context27.n = 3;
-            break;
-          }
-          next = new URL(_fresh[quality], CDN);
-          if (!(next.protocol === 'https:')) {
-            _context27.n = 3;
-            break;
-          }
-          return _context27.a(2, next.href);
-        case 3:
-          _context27.n = 5;
-          break;
-        case 4:
-          _context27.p = 4;
-          _t23 = _context27.v;
-        case 5:
-          return _context27.a(2, url);
-      }
-    }, _callee24, null, [[1, 4]]);
-  }));
-  return _refreshStreamUrl.apply(this, arguments);
-}
-function loadVideo(url, startTime, ep) {
-  if (retryAction) $('plyEpL').textContent = episodeCaption;
-  resetStream();
-  episodeCaption = $('plyEpL').textContent;
-  var request = streamAttempt;
-  var preferred = playerEngine;
-  $('vid').pause();
-  $('plySpin').style.display = 'flex';
-  var nativeAvailable = $('vid').canPlayType('application/vnd.apple.mpegurl') || _isSamsung;
-  function unavailable(reason) {
-    if (request !== streamAttempt) return;
-    retryAction = function retryAction() {
-      return loadVideo(url, startTime, ep);
-    };
-    showStreamError(typeof reason === 'string' ? reason : 'Плеер не загрузился');
-  }
-  if (preferred === 'native' || preferred === 'auto' && (_isSamsung || usePhilipsHls($('vid')))) {
-    if (nativeAvailable) _loadVideo(url, startTime, ep, false, false, false, 'native');else unavailable();
-    return;
-  }
-  var id = preferred === 'auto' ? _isPhilipsDevice ? 'legacy' : 'hls' : preferred;
-  function fallback(reason) {
-    if (request !== streamAttempt) return;
-    if (preferred !== 'auto') {
-      unavailable(reason);
-      return;
-    }
-    if (nativeAvailable) {
-      _loadVideo(url, startTime, ep, false, true);
-      return;
-    }
-    var alternate = id === 'legacy' ? 'hls' : 'legacy';
-    loadEngine(alternate).then(function (lib) {
-      if (request !== streamAttempt) return;
-      if (lib.isSupported()) _loadVideo(url, startTime, ep, true, false, false, alternate);else unavailable();
-    }, unavailable);
-  }
-  loadEngine(id).then(function (lib) {
-    if (request !== streamAttempt) return;
-    if ((id === 'legacy' || id === 'hls') && !lib.isSupported()) {
-      fallback('MSE или кодек недоступен');
-      return;
-    }
-    _loadVideo(url, startTime, ep, true, false, false, id);
-  }, fallback);
 }
 function releaseExternal() {
   if (!externalPlayer) return;
@@ -3341,16 +3231,6 @@ function createExternal(id, original, preferNative) {
   };
   return video;
 }
-// Some SAPHI decoders wait for play() before raising canplay.
-function armPhilipsStart(v, attempt) {
-  if (!_isPhilipsDevice) return;
-  v.onloadeddata = function () {
-    v.onloadeddata = null;
-    setTimeout(function () {
-      if (attempt === streamAttempt && v.oncanplay && v.paused && v.readyState >= 2) v.oncanplay(true);
-    }, 1200);
-  };
-}
 function startExternal(id, v, url, position, attempt, onFailure) {
   var player = externalPlayer.player;
   var ready = false;
@@ -3380,7 +3260,14 @@ function startExternal(id, v, url, position, attempt, onFailure) {
     if (position > 0 && Math.abs(v.currentTime - position) > 1) v.currentTime = position;
     philipsPlay(v);
   };
-  armPhilipsStart(v, attempt);
+  if (_isPhilipsDevice) {
+    v.onloadeddata = function () {
+      v.onloadeddata = null;
+      setTimeout(function () {
+        if (attempt === streamAttempt && v.oncanplay && v.paused && v.readyState >= 2) v.oncanplay();
+      }, 1200);
+    };
+  }
   if (id === 'shaka') {
     player.addEventListener('error', function (event) {
       if (event.detail.severity === 2) failed(event);
@@ -3399,9 +3286,7 @@ function startExternal(id, v, url, position, attempt, onFailure) {
   }
 }
 var streamAttempt = 0;
-var retryTimer = null;
 var retryAction = null;
-var retryUsed = false;
 var stallTimer = null;
 var stallRecoveries = 0;
 function stopStreamWatch() {
@@ -3422,7 +3307,7 @@ function watchStream(v, attempt, startTime, recover) {
     }
     var time = v.currentTime;
     var pendingStart = !started && v.paused && !!v.oncanplay;
-    if (document.hidden || v.ended || v.seeking || retryTimer || v.paused && !pendingStart) {
+    if (document.hidden || v.ended || v.seeking || v.paused && !pendingStart) {
       stalled = stable = 0;
       lastTime = lastFrames = null;
       return;
@@ -3450,9 +3335,6 @@ function resetStream() {
   stopStreamWatch();
   stallRecoveries = 0;
   streamAttempt++;
-  clearTimeout(retryTimer);
-  retryTimer = null;
-  retryUsed = false;
   retryAction = null;
   $('pcPlay').classList.remove('retry');
   $('vid').onloadeddata = null;
@@ -3460,9 +3342,8 @@ function resetStream() {
   $('vid').onplaying = null;
 }
 function showStreamError(reason) {
-  var v = $('vid');
-  v.oncanplay = null;
-  v.onplaying = null;
+  $('vid').oncanplay = null;
+  $('vid').onplaying = null;
   stopStreamWatch();
   $('plySpin').style.display = 'none';
   $('pcPlay').classList.add('retry');
@@ -3472,237 +3353,101 @@ function showStreamError(reason) {
   applyPlyFoc();
   showCtrl();
 }
-function _loadVideo(url, startTime, ep, forceHls, forceNative, fromNative) {
-  var engine = arguments.length > 6 && arguments[6] !== undefined ? arguments[6] : 'hls';
-  var softwareOnly = arguments.length > 7 && arguments[7] !== undefined ? arguments[7] : false;
+function loadVideo(url, startTime, ep) {
+  if (retryAction) $('plyEpL').textContent = episodeCaption;
+  resetStream();
+  episodeCaption = $('plyEpL').textContent;
+  var nativeAvailable = $('vid').canPlayType('application/vnd.apple.mpegurl') || _isSamsung;
+  var engines = playerEngine === 'auto' ? ['shaka', 'videojs'] : [playerEngine];
+  if (playerEngine === 'auto' && nativeAvailable) {
+    if (_isPhilipsDevice || _isSamsung) engines.unshift('native');else engines.push('native');
+  }
+  function next(position, reason) {
+    var engine = engines.shift();
+    var ticket = ++streamAttempt;
+    stopStreamWatch();
+    $('vid').pause();
+    if (!engine) {
+      retryAction = function retryAction() {
+        return loadVideo(url, position, ep);
+      };
+      showStreamError(reason);
+      return;
+    }
+    $('plySpin').style.display = 'flex';
+    if (engine === 'native') {
+      if (nativeAvailable) _loadVideo(url, position, ep, engine, false, next);else next(position, 'Встроенный плеер недоступен');
+      return;
+    }
+    loadEngine(engine).then(function () {
+      if (ticket === streamAttempt) _loadVideo(url, position, ep, engine, false, next);
+    }, function () {
+      if (ticket === streamAttempt) next(position, 'Плеер не загрузился');
+    });
+  }
+  next(startTime);
+}
+function _loadVideo(url, startTime, ep) {
+  var engine = arguments.length > 3 && arguments[3] !== undefined ? arguments[3] : 'native';
+  var softwareOnly = arguments.length > 4 && arguments[4] !== undefined ? arguments[4] : false;
+  var next = arguments.length > 5 ? arguments[5] : undefined;
   stopStreamWatch();
   clearTimeout(saveTimer);
   saveTimer = null;
   var attempt = ++streamAttempt;
   releaseExternal();
-  var external = engine === 'videojs' || engine === 'shaka';
-  var allowSwitch = playerEngine === 'auto';
-  var preferNative = external && !softwareOnly && usePhilipsHls($('vid'));
-  function externalFailed(reason) {
-    if (attempt !== streamAttempt) return;
-    if (!preferNative) {
-      failed(reason);
-      return;
-    }
-    var position = v.currentTime || startTime || 0;
-    _loadVideo(url, position, ep, true, false, false, engine, true);
-  }
-  function recover(position) {
-    if (attempt !== streamAttempt) return;
-    if (stallRecoveries >= 2) {
-      v.pause();
-      failed();
-      return;
-    }
-    stallRecoveries++;
-    v.pause();
-    $('plySpin').style.display = 'flex';
-    if (allowSwitch && stallRecoveries === 2 && !nativeHls && canPlayNativeHls) {
-      _loadVideo(url, position, ep, false, true);
-    } else if (allowSwitch && stallRecoveries === 2 && nativeHls) {
-      ensureHls(function () {
-        if (attempt !== streamAttempt) return;
-        if (typeof Hls !== 'undefined' && Hls.isSupported()) {
-          _loadVideo(url, position, ep, true, false, true);
-        } else failed();
-      }, true);
-    } else {
-      _loadVideo(url, position, ep, !nativeHls, nativeHls, fromNative, engine, softwareOnly);
-    }
-  }
+  var v = $('vid');
+  var external = engine !== 'native';
+  var preferNative = external && !softwareOnly && usePhilipsHls(v);
   function failed(reason) {
     if (attempt !== streamAttempt) return;
     var position = v.currentTime || startTime || 0;
-    streamAttempt++;
-    retryAction = function retryAction() {
-      return loadVideo(url, position, ep);
-    };
-    showStreamError(reason);
+    if (preferNative) _loadVideo(url, position, ep, engine, true, next);else next(position, reason);
   }
-  var v = $('vid');
-  if (hlsInst) {
-    hlsInst.destroy();
-    hlsInst = null;
+  function recover(position) {
+    if (attempt !== streamAttempt) return;
+    v.pause();
+    if (++stallRecoveries > 2 || stallRecoveries === 2 && playerEngine === 'auto') {
+      next(position, 'Воспроизведение остановилось');
+      return;
+    }
+    $('plySpin').style.display = 'flex';
+    _loadVideo(url, position, ep, engine, softwareOnly, next);
   }
+  actualEngine = engine;
+  updateEngineLabel();
   if (external) {
     try {
       v = createExternal(engine, v, preferNative);
-    } catch (e) {
-      failed();
+      startExternal(engine, v, url, startTime, attempt, failed);
+    } catch (error) {
+      failed('Плеер недоступен');
       return;
     }
-  }
-
-  // Samsung Tizen TV поддерживает HLS нативно.
-  // hls.js на Tizen падает из-за Web Workers в .wgt пакете.
-  var isTizen = !!window.tizen || /Tizen/i.test(navigator.userAgent);
-  var canPlayNativeHls = v.canPlayType('application/vnd.apple.mpegurl') || isTizen;
-  var nativeHls = forceNative || playerEngine !== 'hls' && !forceHls && canPlayNativeHls && (playerEngine === 'native' || _isPhilipsDevice || isTizen || !(typeof Hls !== 'undefined' && Hls.isSupported()));
-  if (!external && _isPhilipsDevice) {
-    // SAPHI can start its clock before the decoder is ready.
+  } else {
     v.autoplay = false;
     v.preload = 'auto';
-    $('plySpin').style.display = 'flex';
     v.onplaying = function () {
-      v.onplaying = null;
       if (attempt === streamAttempt) $('plySpin').style.display = 'none';
     };
-    if (!nativeHls && v.hasAttribute('src')) {
-      v.removeAttribute('src');
-      v.load();
-    }
-    if (!nativeHls) armPhilipsStart(v, attempt);
-    v.oncanplay = function (early) {
-      if (attempt !== streamAttempt || v.readyState < 3 && early !== true) return;
+    v.oncanplay = function () {
+      if (attempt !== streamAttempt || v.readyState < 3) return;
       v.oncanplay = null;
-      if (nativeHls && startTime > 0) v.currentTime = startTime;
-      philipsPlay(v);
-    };
-  }
-  var HlsClass = engine === 'legacy' ? window.LegacyHls : window.Hls;
-  if (external) {
-    actualEngine = engine;
-    updateEngineLabel();
-    try {
-      startExternal(engine, v, url, startTime, attempt, externalFailed);
-    } catch (e) {
-      failed();
-      return;
-    }
-  } else if (!nativeHls && HlsClass && HlsClass.isSupported()) {
-    // PC / Android — используем hls.js без воркера
-    hlsInst = new HlsClass({
-      maxBufferLength: _isPhilipsDevice ? 20 : 30,
-      backBufferLength: _isPhilipsDevice ? 15 : Infinity,
-      maxMaxBufferLength: 90,
-      enableWorker: false,
-      // ← воркер отключён — безопасно для любой среды
-      lowLatencyMode: false,
-      startPosition: _isPhilipsDevice && startTime > 0 ? startTime : -1
-    });
-    actualEngine = engine;
-    updateEngineLabel();
-    var activeHls = hlsInst;
-    hlsInst.on(HlsClass.Events.MANIFEST_PARSED, function () {
-      if (_isPhilipsDevice || hlsInst !== activeHls) return;
       if (startTime > 0) v.currentTime = startTime;
       philipsPlay(v);
-      $('plySpin').style.display = 'none';
-    });
-    hlsInst.on(HlsClass.Events.ERROR, function (_, d) {
-      if (!d.fatal || hlsInst !== activeHls || attempt !== streamAttempt || retryTimer) return;
-      var status = d.response && d.response.code;
-      if (!retryUsed && d.type === HlsClass.ErrorTypes.NETWORK_ERROR && (!status || status === 408 || status === 429 || status >= 500)) {
-        retryUsed = true;
-        var position = v.currentTime || startTime || 0;
-        $('plySpin').style.display = 'flex';
-        var quality = currentQual;
-        retryTimer = setTimeout(/*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee() {
-          var next, _t;
-          return _regenerator().w(function (_context) {
-            while (1) switch (_context.n) {
-              case 0:
-                if (!(attempt !== streamAttempt)) {
-                  _context.n = 1;
-                  break;
-                }
-                return _context.a(2);
-              case 1:
-                if (!(status === 503)) {
-                  _context.n = 3;
-                  break;
-                }
-                _context.n = 2;
-                return refreshStreamUrl(ep, quality, url);
-              case 2:
-                _t = _context.v;
-                _context.n = 4;
-                break;
-              case 3:
-                _t = url;
-              case 4:
-                next = _t;
-                if (!(attempt !== streamAttempt)) {
-                  _context.n = 5;
-                  break;
-                }
-                return _context.a(2);
-              case 5:
-                retryTimer = null;
-                _loadVideo(next, position, ep, true, false, fromNative, engine);
-              case 6:
-                return _context.a(2);
-            }
-          }, _callee);
-        })), 1800);
-        return;
-      }
-      if (allowSwitch && !forceNative && canPlayNativeHls && !fromNative) {
-        _loadVideo(url, v.currentTime || startTime || 0, ep, false, true);
-      } else {
-        failed((status ? 'HTTP ' + status + ' · ' : '') + (d.details || 'Ошибка HLS'));
-      }
-    });
-    if (hlsInst === activeHls) {
-      activeHls.attachMedia(v);
-      activeHls.loadSource(url);
-    }
-  } else if (nativeHls) {
-    actualEngine = 'native';
-    updateEngineLabel();
-    // Tizen TV / Safari — нативний HLS
-    var _onReady = function onReady() {
-      v.removeEventListener('loadedmetadata', _onReady);
-      if (_isPhilipsDevice || attempt !== streamAttempt) return;
-      if (startTime > 0) {
-        // Tizen: seek must happen AFTER canplay, not loadedmetadata
-        var _doSeek = function doSeek() {
-          v.currentTime = startTime;
-          // Verify seek actually worked after 300ms; retry if not
-          setTimeout(function () {
-            if (attempt === streamAttempt && Math.abs(v.currentTime - startTime) > 3) v.currentTime = startTime;
-          }, 300);
-          v.removeEventListener('canplay', _doSeek);
-        };
-        v.addEventListener('canplay', _doSeek);
-      }
-      philipsPlay(v);
-      $('plySpin').style.display = 'none';
     };
-    v.addEventListener('loadedmetadata', _onReady);
     v.addEventListener('error', function () {
-      v.removeEventListener('loadedmetadata', _onReady);
-      if (attempt !== streamAttempt || v.getAttribute('src') !== url) return;
-      if (!allowSwitch || forceNative) {
-        failed();
-        return;
-      }
-      var resume = v.currentTime || startTime || 0;
-      ensureHls(function () {
-        if (attempt !== streamAttempt || v.getAttribute('src') !== url) return;
-        if (typeof Hls !== 'undefined' && Hls.isSupported()) {
-          v.removeAttribute('src');
-          v.load();
-          _loadVideo(url, resume, ep, true, false, true);
-        } else {
-          failed();
-        }
-      }, true);
+      if (v.getAttribute('src') === url) failed('Ошибка встроенного плеера');
     }, {
       once: true
     });
     v.src = url;
     v.load();
-  } else {
-    $('plySpin').style.display = 'none';
-    $('plyEpL').textContent = 'Формат видео не поддерживается';
   }
-  if (external || nativeHls || hlsInst) watchStream(v, attempt, startTime, recover);
+  watchStream(v, attempt, startTime, recover);
+  bindEpisodeEvents(v, ep);
+}
+function bindEpisodeEvents(v, ep) {
   var _tuf = false;
   v.ontimeupdate = function () {
     if (_tuf) return;
@@ -4003,10 +3748,10 @@ function refreshDetActBtn(r) {
     startPlayer();
     window._forceStart = undefined;
   });
-  (_$0 = $('detReset')) === null || _$0 === void 0 || _$0.addEventListener('click', /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee2() {
-    var prefix2, epIds2, ids2, _t2;
-    return _regenerator().w(function (_context2) {
-      while (1) switch (_context2.p = _context2.n) {
+  (_$0 = $('detReset')) === null || _$0 === void 0 || _$0.addEventListener('click', /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee() {
+    var prefix2, epIds2, ids2, _t;
+    return _regenerator().w(function (_context) {
+      while (1) switch (_context.p = _context.n) {
         case 0:
           Store._buildIdx();
           prefix2 = "alv_p_".concat(r.id, "_");
@@ -4017,18 +3762,18 @@ function refreshDetActBtn(r) {
           Store.clearReleaseProgress(r.id);
           Store.removeHistory(r.id);
           if (!authToken) {
-            _context2.n = 4;
+            _context.n = 4;
             break;
           }
           ids2 = epIds2.length ? epIds2 : playerEps.map(function (ep) {
             return String(ep.id);
           });
           if (!ids2.length) {
-            _context2.n = 4;
+            _context.n = 4;
             break;
           }
-          _context2.p = 1;
-          _context2.n = 2;
+          _context.p = 1;
+          _context.n = 2;
           return api('/accounts/users/me/views/timecodes', {
             method: 'DELETE',
             body: JSON.stringify(ids2.map(function (id) {
@@ -4038,11 +3783,11 @@ function refreshDetActBtn(r) {
             }))
           });
         case 2:
-          _context2.n = 4;
+          _context.n = 4;
           break;
         case 3:
-          _context2.p = 3;
-          _t2 = _context2.v;
+          _context.p = 3;
+          _t = _context.v;
         case 4:
           // Remove from collGrid if history tab is open
           if (curCollTab === 'history') {
@@ -4057,9 +3802,9 @@ function refreshDetActBtn(r) {
           refreshDetActBtn(r);
           if (playerEps.length) renderDetailEps(r.id, playerEps);
         case 5:
-          return _context2.a(2);
+          return _context.a(2);
       }
-    }, _callee2, null, [[1, 3]]);
+    }, _callee, null, [[1, 3]]);
   })));
   // Don't steal focus if player is already open
   if (nav.zone !== 'player') {
@@ -4069,14 +3814,12 @@ function refreshDetActBtn(r) {
 }
 function closePlayer() {
   resetStream();
-  $('vid').oncanplay = null;
-  $('vid').onplaying = null;
   clearInterval(_plyFocusWatchdog);
   _plyFocusWatchdog = null;
   // Exit fullscreen first if active — prevents UI freeze on mobile
   if (document.fullscreenElement || document.webkitFullscreenElement) {
-    var _ref3;
-    (_ref3 = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen) === null || _ref3 === void 0 || _ref3.call(document).catch(function () {});
+    var _ref2;
+    (_ref2 = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen) === null || _ref2 === void 0 || _ref2.call(document).catch(function () {});
   }
   var v = $('vid');
   var r = detRelease,
@@ -4088,10 +3831,6 @@ function closePlayer() {
   } else {
     v.removeAttribute('src');
     v.load();
-  }
-  if (hlsInst) {
-    hlsInst.destroy();
-    hlsInst = null;
   }
   clearTimeout(saveTimer);
   saveTimer = null;
@@ -4398,22 +4137,22 @@ function closeProfilePanel() {
   });
 }
 $('profileClose').addEventListener('click', closeProfilePanel);
-$('profileLogout').addEventListener('click', /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee3() {
-  var _t3;
-  return _regenerator().w(function (_context3) {
-    while (1) switch (_context3.p = _context3.n) {
+$('profileLogout').addEventListener('click', /*#__PURE__*/_asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee2() {
+  var _t2;
+  return _regenerator().w(function (_context2) {
+    while (1) switch (_context2.p = _context2.n) {
       case 0:
-        _context3.p = 0;
-        _context3.n = 1;
+        _context2.p = 0;
+        _context2.n = 1;
         return api('/accounts/users/auth/logout', {
           method: 'POST'
         });
       case 1:
-        _context3.n = 3;
+        _context2.n = 3;
         break;
       case 2:
-        _context3.p = 2;
-        _t3 = _context3.v;
+        _context2.p = 2;
+        _t2 = _context2.v;
       case 3:
         authToken = null;
         Store.set('alv_token', null);
@@ -4423,22 +4162,22 @@ $('profileLogout').addEventListener('click', /*#__PURE__*/_asyncToGenerator(/*#_
         $('loginBtn').style.display = '';
         setStatus('ok', 'Вы вышли из аккаунта');
       case 4:
-        return _context3.a(2);
+        return _context2.a(2);
     }
-  }, _callee3, null, [[0, 2]]);
+  }, _callee2, null, [[0, 2]]);
 })));
-function doLogin(_x13, _x14) {
+function doLogin(_x10, _x11) {
   return _doLogin.apply(this, arguments);
 }
 function _doLogin() {
-  _doLogin = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee25(l, p) {
-    var d, me, nick, _t24;
-    return _regenerator().w(function (_context28) {
-      while (1) switch (_context28.p = _context28.n) {
+  _doLogin = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee23(l, p) {
+    var d, me, nick, _t22;
+    return _regenerator().w(function (_context26) {
+      while (1) switch (_context26.p = _context26.n) {
         case 0:
           $('lpErr').textContent = '';
-          _context28.p = 1;
-          _context28.n = 2;
+          _context26.p = 1;
+          _context26.n = 2;
           return api('/accounts/users/auth/login', {
             method: 'POST',
             body: JSON.stringify({
@@ -4447,13 +4186,13 @@ function _doLogin() {
             })
           });
         case 2:
-          d = _context28.v;
+          d = _context26.v;
           authToken = d === null || d === void 0 ? void 0 : d.token;
           Store.set('alv_token', authToken);
-          _context28.n = 3;
+          _context26.n = 3;
           return api('/accounts/users/me/profile');
         case 3:
-          me = _context28.v;
+          me = _context26.v;
           Store.set('alv_user', me);
           nick = (me === null || me === void 0 ? void 0 : me.nickname) || (me === null || me === void 0 ? void 0 : me.login) || l;
           $('userPill').classList.add('on');
@@ -4461,19 +4200,19 @@ function _doLogin() {
           $('loginBtn').style.display = 'none';
           setStatus('ok', 'Вошли · ' + nick);
           closeLogin();
-          _context28.n = 4;
+          _context26.n = 4;
           return migrateLocalToCloud();
         case 4:
-          _context28.n = 6;
+          _context26.n = 6;
           break;
         case 5:
-          _context28.p = 5;
-          _t24 = _context28.v;
-          $('lpErr').textContent = _t24.code === 401 ? 'Неверный логин или пароль' : _t24.code === 422 ? 'Некорректные данные' : 'Ошибка сети. Проверьте соединение.';
+          _context26.p = 5;
+          _t22 = _context26.v;
+          $('lpErr').textContent = _t22.code === 401 ? 'Неверный логин или пароль' : _t22.code === 422 ? 'Некорректные данные' : 'Ошибка сети. Проверьте соединение.';
         case 6:
-          return _context28.a(2);
+          return _context26.a(2);
       }
-    }, _callee25, null, [[1, 5]]);
+    }, _callee23, null, [[1, 5]]);
   }));
   return _doLogin.apply(this, arguments);
 }
@@ -4825,46 +4564,46 @@ function execCtxAction(i) {
 }
 
 // Mark all episodes of a release as watched and update cards everywhere
-function markAllEpsWatched(_x15) {
+function markAllEpsWatched(_x12) {
   return _markAllEpsWatched.apply(this, arguments);
 } // Long-press detection for cards
 function _markAllEpsWatched() {
-  _markAllEpsWatched = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee26(r) {
-    var eps, detail, batch, grid, _grid$querySelector2, _t25;
-    return _regenerator().w(function (_context29) {
-      while (1) switch (_context29.p = _context29.n) {
+  _markAllEpsWatched = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee24(r) {
+    var eps, detail, batch, grid, _grid$querySelector2, _t23;
+    return _regenerator().w(function (_context27) {
+      while (1) switch (_context27.p = _context27.n) {
         case 0:
           if (r) {
-            _context29.n = 1;
+            _context27.n = 1;
             break;
           }
-          return _context29.a(2);
+          return _context27.a(2);
         case 1:
           Store.addHistory(r.id);
           // Use playerEps if already loaded for this release, else fetch episodes
           eps = [];
           if (!(detRelease && String(detRelease.id) === String(r.id) && playerEps.length)) {
-            _context29.n = 2;
+            _context27.n = 2;
             break;
           }
           eps = playerEps;
-          _context29.n = 5;
+          _context27.n = 5;
           break;
         case 2:
-          _context29.p = 2;
-          _context29.n = 3;
+          _context27.p = 2;
+          _context27.n = 3;
           return api('/anime/releases/' + (r.alias || r.id));
         case 3:
-          detail = _context29.v;
+          detail = _context27.v;
           eps = (detail === null || detail === void 0 ? void 0 : detail.episodes) || [];
-          _context29.n = 5;
+          _context27.n = 5;
           break;
         case 4:
-          _context29.p = 4;
-          _t25 = _context29.v;
+          _context27.p = 4;
+          _t23 = _context27.v;
         case 5:
           if (eps.length) {
-            _context29.n = 6;
+            _context27.n = 6;
             break;
           }
           // No episodes loaded — at least mark progress bar as 100%
@@ -4878,7 +4617,7 @@ function _markAllEpsWatched() {
             }
             bar.querySelector('.c-prog-f').style.width = '100%';
           });
-          return _context29.a(2);
+          return _context27.a(2);
         case 6:
           batch = [];
           eps.forEach(function (ep) {
@@ -4925,9 +4664,9 @@ function _markAllEpsWatched() {
             refreshDetActBtn(r);
           }
         case 7:
-          return _context29.a(2);
+          return _context27.a(2);
       }
-    }, _callee26, null, [[2, 4]]);
+    }, _callee24, null, [[2, 4]]);
   }));
   return _markAllEpsWatched.apply(this, arguments);
 }
@@ -6432,38 +6171,38 @@ var HOME_GENRE_ROWS = [{
 }];
 
 // Paginated row fetch: returns {list, hasMore, nextPage}
-function fetchRowPage(_x16) {
+function fetchRowPage(_x13) {
   return _fetchRowPage.apply(this, arguments);
 } // Legacy compat
 function _fetchRowPage() {
-  _fetchRowPage = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee27(filters) {
+  _fetchRowPage = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee25(filters) {
     var page,
       limit,
       p,
       d,
       list,
       filtered,
-      _args30 = arguments,
-      _t26;
-    return _regenerator().w(function (_context30) {
-      while (1) switch (_context30.p = _context30.n) {
+      _args28 = arguments,
+      _t24;
+    return _regenerator().w(function (_context28) {
+      while (1) switch (_context28.p = _context28.n) {
         case 0:
-          page = _args30.length > 1 && _args30[1] !== undefined ? _args30[1] : 1;
-          limit = _args30.length > 2 && _args30[2] !== undefined ? _args30[2] : 10;
-          _context30.p = 1;
+          page = _args28.length > 1 && _args28[1] !== undefined ? _args28[1] : 1;
+          limit = _args28.length > 2 && _args28[2] !== undefined ? _args28[2] : 10;
+          _context28.p = 1;
           p = new URLSearchParams();
           p.set('limit', String(limit));
           p.set('page', String(page));
-          Object.entries(filters).forEach(function (_ref10) {
-            var _ref11 = _slicedToArray(_ref10, 2),
-              k = _ref11[0],
-              v = _ref11[1];
+          Object.entries(filters).forEach(function (_ref1) {
+            var _ref10 = _slicedToArray(_ref1, 2),
+              k = _ref10[0],
+              v = _ref10[1];
             if (k === 'sorting') p.set('f[sorting]', v);else if (k === 'publish_statuses') p.set('f[publish_statuses]', Array.isArray(v) ? v.join(',') : v);else if (k === 'from_year') p.set('f[years][from_year]', String(v));else if (k === 'to_year') p.set('f[years][to_year]', String(v));else if (k === 'genres') p.set('f[genres]', Array.isArray(v) ? v.join(',') : v);else if (k === 'types') p.set('f[types]', Array.isArray(v) ? v.join(',') : v);else p.set("f[".concat(k, "]"), Array.isArray(v) ? v.join(',') : v);
           });
-          _context30.n = 2;
+          _context28.n = 2;
           return api('/anime/catalog/releases?' + p.toString());
         case 2:
-          d = _context30.v;
+          d = _context28.v;
           list = Array.isArray(d) ? d : (d === null || d === void 0 ? void 0 : d.data) || (d === null || d === void 0 ? void 0 : d.list) || [];
           list.forEach(function (r) {
             return Store.cacheRelease(r);
@@ -6482,21 +6221,21 @@ function _fetchRowPage() {
             if (t === 'movie' || t === 'film') return true;
             return false;
           }) : list;
-          return _context30.a(2, {
+          return _context28.a(2, {
             list: filtered,
             hasMore: list.length >= limit,
             nextPage: page + 1
           });
         case 3:
-          _context30.p = 3;
-          _t26 = _context30.v;
-          return _context30.a(2, {
+          _context28.p = 3;
+          _t24 = _context28.v;
+          return _context28.a(2, {
             list: [],
             hasMore: false,
             nextPage: page + 1
           });
       }
-    }, _callee27, null, [[1, 3]]);
+    }, _callee25, null, [[1, 3]]);
   }));
   return _fetchRowPage.apply(this, arguments);
 }
@@ -6504,10 +6243,10 @@ function init() {
   return _init.apply(this, arguments);
 } // Load a row by its queue index
 function _init() {
-  _init = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee28() {
+  _init = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee26() {
     var savedUser, nick, genresRaw, wrap, curYear, prevYear, GENRE_PRIORITY, orderedGenres, usedIds;
-    return _regenerator().w(function (_context31) {
-      while (1) switch (_context31.n) {
+    return _regenerator().w(function (_context29) {
+      while (1) switch (_context29.n) {
         case 0:
           try {
             localStorage.removeItem('alv_coll_releases');
@@ -6532,10 +6271,10 @@ function _init() {
             }, 2 * 60 * 1000);
           }
           // load genres for catalog (before chips listeners)
-          _context31.n = 1;
+          _context29.n = 1;
           return loadGenres();
         case 1:
-          genresRaw = _context31.v;
+          genresRaw = _context29.v;
           bindFchips();
 
           // ── HOME ROWS: fully dynamic queue ──────────────────────────────────────
@@ -6611,57 +6350,57 @@ function _init() {
           });
 
           // Load first 3 rows immediately
-          _context31.n = 2;
+          _context29.n = 2;
           return loadRowByQueueIdx(0);
         case 2:
-          _context31.n = 3;
+          _context29.n = 3;
           return loadRowByQueueIdx(1);
         case 3:
           focCard(0, 0);
           loadRowByQueueIdx(2); // preload row 2 in background
         case 4:
-          return _context31.a(2);
+          return _context29.a(2);
       }
-    }, _callee28);
+    }, _callee26);
   }));
   return _init.apply(this, arguments);
 }
-function loadRowByQueueIdx(_x17) {
+function loadRowByQueueIdx(_x14) {
   return _loadRowByQueueIdx.apply(this, arguments);
 } // Load a row on demand when user navigates to it
 function _loadRowByQueueIdx() {
-  _loadRowByQueueIdx = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee29(qi) {
-    var rowI, row, desc, _ph$parentNode, _yield$fetchRowPage2, list, hasMore, _row$el, ph, sec, tw2, _t27;
-    return _regenerator().w(function (_context32) {
-      while (1) switch (_context32.p = _context32.n) {
+  _loadRowByQueueIdx = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee27(qi) {
+    var rowI, row, desc, _ph$parentNode, _yield$fetchRowPage2, list, hasMore, _row$el, ph, sec, tw2, _t25;
+    return _regenerator().w(function (_context30) {
+      while (1) switch (_context30.p = _context30.n) {
         case 0:
           if (!(!window._rowQueue || qi >= window._rowQueue.length)) {
-            _context32.n = 1;
+            _context30.n = 1;
             break;
           }
-          return _context32.a(2);
+          return _context30.a(2);
         case 1:
           rowI = homeRows.findIndex(function (r) {
             return r.qi === qi;
           });
           if (!(rowI < 0)) {
-            _context32.n = 2;
+            _context30.n = 2;
             break;
           }
-          return _context32.a(2);
+          return _context30.a(2);
         case 2:
           row = homeRows[rowI];
           if (!(!row.stub || row.releases.length)) {
-            _context32.n = 3;
+            _context30.n = 3;
             break;
           }
-          return _context32.a(2);
+          return _context30.a(2);
         case 3:
           if (!row._loading) {
-            _context32.n = 5;
+            _context30.n = 5;
             break;
           }
-          _context32.n = 4;
+          _context30.n = 4;
           return new Promise(function (res) {
             var t = setInterval(function () {
               if (!row.stub || row.releases.length || row.failed) {
@@ -6675,25 +6414,25 @@ function _loadRowByQueueIdx() {
             }, 5000);
           });
         case 4:
-          return _context32.a(2);
+          return _context30.a(2);
         case 5:
           row._loading = true;
           desc = window._rowQueue[qi];
-          _context32.p = 6;
-          _context32.n = 7;
+          _context30.p = 6;
+          _context30.n = 7;
           return fetchRowPage(desc.filters, 1, CARDS_PER_PAGE);
         case 7:
-          _yield$fetchRowPage2 = _context32.v;
+          _yield$fetchRowPage2 = _context30.v;
           list = _yield$fetchRowPage2.list;
           hasMore = _yield$fetchRowPage2.hasMore;
           if (!(!list || list.length < 2)) {
-            _context32.n = 8;
+            _context30.n = 8;
             break;
           }
           row._loading = false;
           row.failed = true;
           (_row$el = row.el) === null || _row$el === void 0 || _row$el.remove();
-          return _context32.a(2);
+          return _context30.a(2);
         case 8:
           row.releases = list;
           row.hasMore = hasMore;
@@ -6739,57 +6478,57 @@ function _loadRowByQueueIdx() {
           (_ph$parentNode = ph.parentNode) === null || _ph$parentNode === void 0 || _ph$parentNode.replaceChild(sec, ph);
           renderCardWindow(rowI, 0);
           if (rowI === 0 && list[0]) releases = list;
-          _context32.n = 10;
+          _context30.n = 10;
           break;
         case 9:
-          _context32.p = 9;
-          _t27 = _context32.v;
+          _context30.p = 9;
+          _t25 = _context30.v;
           row._loading = false;
         case 10:
-          return _context32.a(2);
+          return _context30.a(2);
       }
-    }, _callee29, null, [[6, 9]]);
+    }, _callee27, null, [[6, 9]]);
   }));
   return _loadRowByQueueIdx.apply(this, arguments);
 }
-function loadLazyRow(_x18) {
+function loadLazyRow(_x15) {
   return _loadLazyRow.apply(this, arguments);
 } // Tizen performance mode
 function _loadLazyRow() {
-  _loadLazyRow = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee30(rowI) {
+  _loadLazyRow = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee28(rowI) {
     var _homeRows$rowI3, _homeRows$rowI4, _rowPos$rowI3;
     var row, waited, _homeRows$rowI, _homeRows$rowI2, dir, next;
-    return _regenerator().w(function (_context33) {
-      while (1) switch (_context33.n) {
+    return _regenerator().w(function (_context31) {
+      while (1) switch (_context31.n) {
         case 0:
           row = homeRows[rowI];
           if (row) {
-            _context33.n = 1;
+            _context31.n = 1;
             break;
           }
-          return _context33.a(2);
+          return _context31.a(2);
         case 1:
-          _context33.n = 2;
+          _context31.n = 2;
           return loadRowByQueueIdx(row.qi);
         case 2:
           // Wait until row renders or fails
           waited = 0;
         case 3:
           if (!((_homeRows$rowI = homeRows[rowI]) !== null && _homeRows$rowI !== void 0 && _homeRows$rowI.stub && !((_homeRows$rowI2 = homeRows[rowI]) !== null && _homeRows$rowI2 !== void 0 && _homeRows$rowI2.failed) && waited < 4000)) {
-            _context33.n = 5;
+            _context31.n = 5;
             break;
           }
-          _context33.n = 4;
+          _context31.n = 4;
           return new Promise(function (r) {
             return setTimeout(r, 80);
           });
         case 4:
           waited += 80;
-          _context33.n = 3;
+          _context31.n = 3;
           break;
         case 5:
           if (!((_homeRows$rowI3 = homeRows[rowI]) !== null && _homeRows$rowI3 !== void 0 && _homeRows$rowI3.stub || (_homeRows$rowI4 = homeRows[rowI]) !== null && _homeRows$rowI4 !== void 0 && _homeRows$rowI4.failed)) {
-            _context33.n = 6;
+            _context31.n = 6;
             break;
           }
           dir = rowI > activeRowI ? 1 : -1;
@@ -6799,14 +6538,14 @@ function _loadLazyRow() {
             nav.rowI = next;
             loadLazyRow(next);
           }
-          return _context33.a(2);
+          return _context31.a(2);
         case 6:
           focCard((_rowPos$rowI3 = rowPos[rowI]) !== null && _rowPos$rowI3 !== void 0 ? _rowPos$rowI3 : 0, rowI);
           ensureRowsLoaded(rowI + 1);
         case 7:
-          return _context33.a(2);
+          return _context31.a(2);
       }
-    }, _callee30);
+    }, _callee28);
   }));
   return _loadLazyRow.apply(this, arguments);
 }
