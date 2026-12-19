@@ -80,6 +80,21 @@ function ensureHls(cb,force){
   if(!force&&(_isSamsung||(_isPhilipsDevice&&$('vid').canPlayType('application/vnd.apple.mpegurl')))){cb();return;}
   loadEngine('hls').then(cb,()=>cb());
 }
+function usePhilipsHls(video){
+  return _isPhilipsDevice && !!video.canPlayType('application/vnd.apple.mpegurl');
+}
+async function refreshStreamUrl(ep,quality,url){
+  if(!detRelease||!detRelease.id||!ep||!ep.id||!/^hls_(480|720|1080)$/.test(quality))return url;
+  try{
+    const release=await api('/anime/releases/'+detRelease.id);
+    const fresh=release.episodes.find(item=>String(item.id)===String(ep.id));
+    if(fresh&&fresh[quality]){
+      const next=new URL(fresh[quality],CDN);
+      if(next.protocol==='https:')return next.href;
+    }
+  }catch(e){ /* Keep the original URL if the catalog is unavailable. */ }
+  return url;
+}
 function loadVideo(url,startTime,ep){
   if(retryAction)$('plyEpL').textContent=episodeCaption;
   resetStream();
@@ -94,7 +109,7 @@ function loadVideo(url,startTime,ep){
     retryAction=()=>loadVideo(url,startTime,ep);
     showStreamError(typeof reason==='string'?reason:'Плеер не загрузился');
   }
-  if(preferred==='native'||(preferred==='auto'&&_isSamsung)){
+  if(preferred==='native'||(preferred==='auto'&&(_isSamsung||usePhilipsHls($('vid'))))){
     if(nativeAvailable)_loadVideo(url,startTime,ep,false,false,false,'native');
     else unavailable();
     return;
@@ -133,7 +148,7 @@ function releaseExternal(){
     old.player.destroy().catch(()=>{});
   }
 }
-function createExternal(id,original){
+function createExternal(id,original,preferNative){
   const video=document.createElement('video');
   video.setAttribute('playsinline','');
   video.tabIndex=-1;
@@ -150,12 +165,16 @@ function createExternal(id,original){
   let player;
   try{
     if(id==='videojs'){
-      player=window.videojs(video,{controls:false,autoplay:false,preload:'auto',children:['mediaLoader'],html5:{vhs:{overrideNative:true},nativeAudioTracks:false,nativeVideoTracks:false}});
+      const html5=preferNative
+        ? {vhs:{overrideNative:false}}
+        : {vhs:{overrideNative:true},nativeAudioTracks:false,nativeVideoTracks:false};
+      player=window.videojs(video,{controls:false,autoplay:false,preload:'auto',children:['mediaLoader'],html5});
       player.el().style.cssText='position:absolute;inset:0;top:0;left:0;width:100%;height:100%;background:#000';
     }else{
       window.shaka.polyfill.installAll();
       if(!window.shaka.Player.isBrowserSupported())throw Error('Shaka unsupported');
       player=new window.shaka.Player();
+      if(preferNative)player.configure({streaming:{preferNativeHls:true}});
     }
   }catch(error){
     video.remove();original.id='vid';original.style.display='';throw error;
@@ -180,7 +199,9 @@ function startExternal(id,v,url,position,attempt,onFailure){
   function failed(error){
     const detail=error&&error.detail||error;
     const code=detail&&detail.code||v.error&&v.error.code;
-    if(attempt===streamAttempt)onFailure(code?'Ошибка '+code:'Нет ответа плеера');
+    if(attempt!==streamAttempt)return;
+    if(code===1001&&detail.data&&detail.data[1]){onFailure('HTTP '+detail.data[1]);return;}
+    onFailure(code?'Ошибка '+code:'Нет ответа плеера');
   }
   const timeout=setTimeout(()=>{if(!ready)failed();},25000);
   externalPlayer.timeout=timeout;
