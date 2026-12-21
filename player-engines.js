@@ -182,6 +182,7 @@ function watchStream(v,attempt,startTime,recover){
   let lastTime=null;
   let lastFrames=null;
   let frameTime=0;
+  let frozenTicks=0;
   let stalled=0;
   let stable=0;
   let started=false;
@@ -190,15 +191,22 @@ function watchStream(v,attempt,startTime,recover){
     const time=v.currentTime;
     const pendingStart=!started && v.paused && !!v.oncanplay;
     if(document.hidden||v.ended||v.seeking||(v.paused&&!pendingStart)){
-      stalled=stable=0;
+      stalled=stable=frozenTicks=0;
       lastTime=lastFrames=null;
       return;
     }
-    const frames=typeof v.webkitDecodedFrameCount==='number' ? v.webkitDecodedFrameCount :
-      (v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality().totalVideoFrames : 0);
+    const quality=v.getVideoPlaybackQuality && v.getVideoPlaybackQuality();
+    const frames=quality && quality.totalVideoFrames ?
+      quality.totalVideoFrames-(quality.droppedVideoFrames||0) : (v.webkitDecodedFrameCount||0);
     const advancing=lastTime!==null && time>lastTime+0.05;
-    const frozen=frames>0 && frames===lastFrames && advancing;
-    if(!frozen)frameTime=time;
+    const unchanged=frames>0 && frames===lastFrames;
+    if(!unchanged || time<lastTime){
+      frameTime=time;
+      frozenTicks=0;
+    }else if(advancing){
+      frozenTicks++;
+    }
+    const frozen=frozenTicks>0;
     lastTime=time;
     lastFrames=frames;
     if(advancing&&!frozen){
@@ -208,9 +216,9 @@ function watchStream(v,attempt,startTime,recover){
       return;
     }
     stable=0;
-    if(++stalled<(started?10:20))return;
+    if(++stalled<(started?10:20)&&frozenTicks<2)return;
     stopStreamWatch();
-    recover(frozen?frameTime:(time||startTime||0));
+    recover(frozen?frameTime:(time||startTime||0),frozen);
   },1000);
 }
 let episodeCaption='';
@@ -285,7 +293,7 @@ function _loadVideo(url,startTime,ep,engine='native',softwareOnly=false,next){
     if(preferNative)_loadVideo(url,position,ep,engine,true,next);
     else next(position,reason);
   }
-  function recover(position){
+  function recover(position,frozen){
     if(attempt!==streamAttempt)return;
     v.pause();
     if(++stallRecoveries>2||(stallRecoveries===2&&playerEngine==='auto')){
@@ -293,7 +301,7 @@ function _loadVideo(url,startTime,ep,engine='native',softwareOnly=false,next){
       return;
     }
     $('plySpin').style.display='flex';
-    _loadVideo(url,position,ep,engine,softwareOnly,next);
+    _loadVideo(url,position,ep,engine,softwareOnly||(frozen&&preferNative),next);
   }
   actualEngine=engine;
   updateEngineLabel();
