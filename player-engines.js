@@ -117,7 +117,7 @@ function createExternal(id,original,preferNative){
       window.shaka.polyfill.installAll();
       if(!window.shaka.Player.isBrowserSupported())throw Error('Shaka unsupported');
       player=new window.shaka.Player();
-      if(preferNative)player.configure({streaming:{preferNativeHls:true}});
+      player.configure({streaming:{preferNativeHls:preferNative,bufferingGoal:30,rebufferingGoal:5}});
     }
   }catch(error){
     video.remove();original.id='vid';original.style.display='';throw error;
@@ -148,7 +148,7 @@ function startExternal(id,v,url,position,attempt,onFailure){
     clearTimeout(timeout);
     v.oncanplay=null;
     if(position>0&&Math.abs(v.currentTime-position)>1)v.currentTime=position;
-    philipsPlay(v);
+    startBuffered(v,attempt);
   };
   if(_isPhilipsDevice){
     v.onloadeddata=()=>{
@@ -172,9 +172,39 @@ function startExternal(id,v,url,position,attempt,onFailure){
 let streamAttempt=0;
 let retryAction=null;
 
+let preloadTimer=null;
+let lastInterruption='';
+const streamInfo=document.createElement('div');
+streamInfo.style.cssText='font-size:16px;line-height:1.4;color:#fff;margin-bottom:8px;display:none';
+$('plyBar').parentNode.insertBefore(streamInfo,$('plyBar'));
+function bufferAhead(v){
+  const ranges=v.buffered,t=v.currentTime;
+  if(!ranges||!ranges.length)return null;
+  for(let i=0;i<ranges.length;i++){
+    if(ranges.start(i)<=t+0.05 && ranges.end(i)>=t)return ranges.end(i)-t;
+  }
+  return 0;
+}
+function startBuffered(v,attempt){
+  if(!_isPhilipsDevice || stallRecoveries){philipsPlay(v);return;}
+  const deadline=Date.now()+4000;
+  function check(){
+    preloadTimer=null;
+    if(attempt!==streamAttempt||!v.paused||v.ended)return;
+    const goal=v.duration>0?Math.min(20,v.duration-v.currentTime):20;
+    if(Date.now()>=deadline || (!v.seeking && (bufferAhead(v)||0)>=goal-0.1)){
+      philipsPlay(v);
+      return;
+    }
+    preloadTimer=setTimeout(check,250);
+  }
+  check();
+}
 let stallTimer=null;
 let stallRecoveries=0;
 function stopStreamWatch(){
+  clearTimeout(preloadTimer);
+  preloadTimer=null;
   clearInterval(stallTimer);
   stallTimer=null;
 }
@@ -186,20 +216,41 @@ function watchStream(v,attempt,startTime,recover){
   let stalled=0;
   let stable=0;
   let started=false;
+  let retriedSeek=false;
   stallTimer=setInterval(()=>{
     if(attempt!==streamAttempt){stopStreamWatch();return;}
     const time=v.currentTime;
+    const quality=v.getVideoPlaybackQuality && v.getVideoPlaybackQuality();
+    const frames=quality && quality.totalVideoFrames ?
+      quality.totalVideoFrames-(quality.droppedVideoFrames||0) : (v.webkitDecodedFrameCount||0);
+    if(_isPhilipsDevice){
+      const ahead=bufferAhead(v);
+      const reserve=ahead===null?'—':ahead.toFixed(1)+' с';
+      const drops=quality && quality.totalVideoFrames?quality.droppedVideoFrames:v.webkitDroppedFrameCount;
+      const delta=frames && lastFrames!==null?Math.max(0,frames-lastFrames):null;
+      const active=!document.hidden&&!v.paused&&!v.seeking&&!v.ended;
+      const gap=active && started && lastTime!==null && time>=lastTime && time-lastTime<2 &&
+        (time-lastTime<0.05 || delta===0 || v.readyState<2);
+      if(gap && !stalled && !frozenTicks){
+        lastInterruption='Сбой '+fmt(time)+' · буфер '+reserve+' · кадров '+(delta===null?'—':delta);
+      }
+      const state=preloadTimer?'Накопление':v.seeking?'Перемотка':v.paused?'Пауза':v.readyState<3?'Ожидание':'Просмотр';
+      streamInfo.textContent=state+' · Буфер '+reserve+' · Кадров за замер '+(delta===null?'—':delta)+
+        ' · Пропущено '+(typeof drops==='number'?drops:'—')+(lastInterruption?'  |  '+lastInterruption:'');
+      streamInfo.style.display='block';
+    }
     const pendingStart=!started && v.paused && !!v.oncanplay;
     if(document.hidden||v.ended||v.seeking||(v.paused&&!pendingStart)){
       stalled=stable=frozenTicks=0;
       lastTime=lastFrames=null;
       return;
     }
-    const quality=v.getVideoPlaybackQuality && v.getVideoPlaybackQuality();
-    const frames=quality && quality.totalVideoFrames ?
-      quality.totalVideoFrames-(quality.droppedVideoFrames||0) : (v.webkitDecodedFrameCount||0);
     const advancing=lastTime!==null && time>lastTime+0.05;
-    const unchanged=frames>0 && frames===lastFrames;
+    // Some TV decoders expose no frame counters while the media clock runs.
+    const ranges=v.buffered;
+    const pastBuffer=ranges && ranges.length && time>ranges.end(ranges.length-1)+0.15;
+    const starved=started && !frames && (v.readyState<2 || pastBuffer);
+    const unchanged=starved || (frames>0 && frames===lastFrames);
     if(!unchanged || time<lastTime){
       frameTime=time;
       frozenTicks=0;
@@ -212,17 +263,32 @@ function watchStream(v,attempt,startTime,recover){
     if(advancing&&!frozen){
       started=true;
       stalled=0;
-      if(++stable>=30)stallRecoveries=0;
+      if(++stable>=30){stallRecoveries=0;retriedSeek=false;}
       return;
     }
     stable=0;
     if(++stalled<(started?10:20)&&frozenTicks<2)return;
+    // Seek once within the existing stream before discarding the decoder and buffer.
+    if(frozen && !retriedSeek && v.seekable && v.seekable.length){
+      for(let i=0;i<v.seekable.length;i++){
+        if(frameTime<v.seekable.start(i)||frameTime>v.seekable.end(i))continue;
+        retriedSeek=true;
+        try{
+          v.currentTime=frameTime;
+          stalled=frozenTicks=0;
+          lastTime=frameTime;
+          return;
+        }catch(error){break;}
+      }
+    }
     stopStreamWatch();
     recover(frozen?frameTime:(time||startTime||0),frozen);
   },1000);
 }
 let episodeCaption='';
 function resetStream(){
+  lastInterruption='';
+  streamInfo.style.display='none';
   stopStreamWatch();
   stallRecoveries=0;
   streamAttempt++;
@@ -320,7 +386,7 @@ function _loadVideo(url,startTime,ep,engine='native',softwareOnly=false,next){
       if(attempt!==streamAttempt||v.readyState<3)return;
       v.oncanplay=null;
       if(startTime>0)v.currentTime=startTime;
-      philipsPlay(v);
+      startBuffered(v,attempt);
     };
     v.addEventListener('error',()=>{
       if(v.getAttribute('src')===url)failed('Ошибка встроенного плеера');

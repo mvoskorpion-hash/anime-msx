@@ -7,6 +7,9 @@ async function build(){
  const esbuild=require('./tooling/node_modules/esbuild');
  fs.mkdirSync(path.join(out,'js'),{recursive:true});
  let html=fs.readFileSync(path.join(source,'index.html'),'utf8').replace(/\r\n/g,'\n');
+ html=html.replace('  // default: highest available\n  currentQual=quals[0]||null;',`  const preferred=_isPhilipsDevice?Store.get('philips_quality','hls_720'):null;
+  currentQual=quals.includes(preferred)?preferred:(_isPhilipsDevice&&quals.includes('hls_720')?'hls_720':quals[0]||null);`);
+ html=html.replace('  currentQual=key;', "  currentQual=key;\n  if(_isPhilipsDevice)Store.set('philips_quality',key);");
  // An unfiltered catalog must include older and announced releases too.
  html=html.replaceAll('window.yearState={from:2000,to:YEAR_MAX}', 'window.yearState={from:null,to:null}');
  html=html.replace('const YEAR_MIN=1990,', 'const YEAR_MIN=1900,');
@@ -94,7 +97,7 @@ const _isTizen=_isSamsung||_isPhilips;`);
  const result=await babel.transformAsync(match[1],{presets:[[preset,{targets:{chrome:'38'},modules:false,useBuiltIns:false}]],comments:true});
  fs.writeFileSync(path.join(out,'js/app.js'),result.code);
  fs.copyFileSync(path.join(root,'philips-boot.js'),path.join(out,'js/boot.js'));
- html=html.replace(match[0],'<script src="js/boot.js?v=125"></script>\n<script src="js/polyfills.js?v=112" onerror="philipsBoot.fail(\'Не загрузились polyfills.js\')"></script>\n<script src="js/app.js?v=125" onerror="philipsBoot.fail(\'Не загрузился app.js\')"></script>');
+ html=html.replace(match[0],'<script src="js/boot.js?v=126"></script>\n<script src="js/polyfills.js?v=112" onerror="philipsBoot.fail(\'Не загрузились polyfills.js\')"></script>\n<script src="js/app.js?v=126" onerror="philipsBoot.fail(\'Не загрузился app.js\')"></script>');
  html=html.replace('</style>', `
 /* Older SAPHI engines: readable layouts without CSS Grid or flex gap. */
 @supports not (display:grid){
@@ -162,7 +165,7 @@ html.philips-tv .ply-back-btn{top:20px;left:4%;}
 html.philips-tv #skipBtn{right:4%;bottom:235px;}
 html.philips-tv #skipNextBtn{right:4%;bottom:285px;}
 </style>`);
- html=html.replace('<script src="js/app.js?v=125"', `<script>var gapTest=document.createElement('div');gapTest.style.cssText='display:flex;flex-direction:column;row-gap:1px;position:absolute';gapTest.appendChild(document.createElement('div'));gapTest.appendChild(document.createElement('div'));document.body.appendChild(gapTest);if(gapTest.scrollHeight!==1)document.documentElement.className+=' legacy-gap';gapTest.parentNode.removeChild(gapTest);</script>\n<script src="js/app.js?v=125"`);
+ html=html.replace('<script src="js/app.js?v=126"', `<script>var gapTest=document.createElement('div');gapTest.style.cssText='display:flex;flex-direction:column;row-gap:1px;position:absolute';gapTest.appendChild(document.createElement('div'));gapTest.appendChild(document.createElement('div'));document.body.appendChild(gapTest);if(gapTest.scrollHeight!==1)document.documentElement.className+=' legacy-gap';gapTest.parentNode.removeChild(gapTest);</script>\n<script src="js/app.js?v=126"`);
  // Resolve CSS variables for engines predating custom properties.
  const vars={};html.replace(/--([\w-]+):([^;}]+)/g,(_,k,v)=>{if(!(k in vars))vars[k]=v;return _;});
  html=html.replace(/var\(--([\w-]+)\)/g,(m,k)=>vars[k]||m);

@@ -3210,9 +3210,11 @@ function createExternal(id, original, preferNative) {
       window.shaka.polyfill.installAll();
       if (!window.shaka.Player.isBrowserSupported()) throw Error('Shaka unsupported');
       player = new window.shaka.Player();
-      if (preferNative) player.configure({
+      player.configure({
         streaming: {
-          preferNativeHls: true
+          preferNativeHls: preferNative,
+          bufferingGoal: 30,
+          rebufferingGoal: 5
         }
       });
     }
@@ -3258,7 +3260,7 @@ function startExternal(id, v, url, position, attempt, onFailure) {
     clearTimeout(timeout);
     v.oncanplay = null;
     if (position > 0 && Math.abs(v.currentTime - position) > 1) v.currentTime = position;
-    philipsPlay(v);
+    startBuffered(v, attempt);
   };
   if (_isPhilipsDevice) {
     v.onloadeddata = function () {
@@ -3287,9 +3289,43 @@ function startExternal(id, v, url, position, attempt, onFailure) {
 }
 var streamAttempt = 0;
 var retryAction = null;
+var preloadTimer = null;
+var lastInterruption = '';
+var streamInfo = document.createElement('div');
+streamInfo.style.cssText = 'font-size:16px;line-height:1.4;color:#fff;margin-bottom:8px;display:none';
+$('plyBar').parentNode.insertBefore(streamInfo, $('plyBar'));
+function bufferAhead(v) {
+  var ranges = v.buffered,
+    t = v.currentTime;
+  if (!ranges || !ranges.length) return null;
+  for (var i = 0; i < ranges.length; i++) {
+    if (ranges.start(i) <= t + 0.05 && ranges.end(i) >= t) return ranges.end(i) - t;
+  }
+  return 0;
+}
+function startBuffered(v, attempt) {
+  if (!_isPhilipsDevice || stallRecoveries) {
+    philipsPlay(v);
+    return;
+  }
+  var deadline = Date.now() + 4000;
+  function check() {
+    preloadTimer = null;
+    if (attempt !== streamAttempt || !v.paused || v.ended) return;
+    var goal = v.duration > 0 ? Math.min(20, v.duration - v.currentTime) : 20;
+    if (Date.now() >= deadline || !v.seeking && (bufferAhead(v) || 0) >= goal - 0.1) {
+      philipsPlay(v);
+      return;
+    }
+    preloadTimer = setTimeout(check, 250);
+  }
+  check();
+}
 var stallTimer = null;
 var stallRecoveries = 0;
 function stopStreamWatch() {
+  clearTimeout(preloadTimer);
+  preloadTimer = null;
   clearInterval(stallTimer);
   stallTimer = null;
 }
@@ -3301,22 +3337,41 @@ function watchStream(v, attempt, startTime, recover) {
   var stalled = 0;
   var stable = 0;
   var started = false;
+  var retriedSeek = false;
   stallTimer = setInterval(function () {
     if (attempt !== streamAttempt) {
       stopStreamWatch();
       return;
     }
     var time = v.currentTime;
+    var quality = v.getVideoPlaybackQuality && v.getVideoPlaybackQuality();
+    var frames = quality && quality.totalVideoFrames ? quality.totalVideoFrames - (quality.droppedVideoFrames || 0) : v.webkitDecodedFrameCount || 0;
+    if (_isPhilipsDevice) {
+      var ahead = bufferAhead(v);
+      var reserve = ahead === null ? '—' : ahead.toFixed(1) + ' с';
+      var drops = quality && quality.totalVideoFrames ? quality.droppedVideoFrames : v.webkitDroppedFrameCount;
+      var delta = frames && lastFrames !== null ? Math.max(0, frames - lastFrames) : null;
+      var active = !document.hidden && !v.paused && !v.seeking && !v.ended;
+      var gap = active && started && lastTime !== null && time >= lastTime && time - lastTime < 2 && (time - lastTime < 0.05 || delta === 0 || v.readyState < 2);
+      if (gap && !stalled && !frozenTicks) {
+        lastInterruption = 'Сбой ' + fmt(time) + ' · буфер ' + reserve + ' · кадров ' + (delta === null ? '—' : delta);
+      }
+      var state = preloadTimer ? 'Накопление' : v.seeking ? 'Перемотка' : v.paused ? 'Пауза' : v.readyState < 3 ? 'Ожидание' : 'Просмотр';
+      streamInfo.textContent = state + ' · Буфер ' + reserve + ' · Кадров за замер ' + (delta === null ? '—' : delta) + ' · Пропущено ' + (typeof drops === 'number' ? drops : '—') + (lastInterruption ? '  |  ' + lastInterruption : '');
+      streamInfo.style.display = 'block';
+    }
     var pendingStart = !started && v.paused && !!v.oncanplay;
     if (document.hidden || v.ended || v.seeking || v.paused && !pendingStart) {
       stalled = stable = frozenTicks = 0;
       lastTime = lastFrames = null;
       return;
     }
-    var quality = v.getVideoPlaybackQuality && v.getVideoPlaybackQuality();
-    var frames = quality && quality.totalVideoFrames ? quality.totalVideoFrames - (quality.droppedVideoFrames || 0) : v.webkitDecodedFrameCount || 0;
     var advancing = lastTime !== null && time > lastTime + 0.05;
-    var unchanged = frames > 0 && frames === lastFrames;
+    // Some TV decoders expose no frame counters while the media clock runs.
+    var ranges = v.buffered;
+    var pastBuffer = ranges && ranges.length && time > ranges.end(ranges.length - 1) + 0.15;
+    var starved = started && !frames && (v.readyState < 2 || pastBuffer);
+    var unchanged = starved || frames > 0 && frames === lastFrames;
     if (!unchanged || time < lastTime) {
       frameTime = time;
       frozenTicks = 0;
@@ -3329,17 +3384,37 @@ function watchStream(v, attempt, startTime, recover) {
     if (advancing && !frozen) {
       started = true;
       stalled = 0;
-      if (++stable >= 30) stallRecoveries = 0;
+      if (++stable >= 30) {
+        stallRecoveries = 0;
+        retriedSeek = false;
+      }
       return;
     }
     stable = 0;
     if (++stalled < (started ? 10 : 20) && frozenTicks < 2) return;
+    // Seek once within the existing stream before discarding the decoder and buffer.
+    if (frozen && !retriedSeek && v.seekable && v.seekable.length) {
+      for (var i = 0; i < v.seekable.length; i++) {
+        if (frameTime < v.seekable.start(i) || frameTime > v.seekable.end(i)) continue;
+        retriedSeek = true;
+        try {
+          v.currentTime = frameTime;
+          stalled = frozenTicks = 0;
+          lastTime = frameTime;
+          return;
+        } catch (error) {
+          break;
+        }
+      }
+    }
     stopStreamWatch();
     recover(frozen ? frameTime : time || startTime || 0, frozen);
   }, 1000);
 }
 var episodeCaption = '';
 function resetStream() {
+  lastInterruption = '';
+  streamInfo.style.display = 'none';
   stopStreamWatch();
   stallRecoveries = 0;
   streamAttempt++;
@@ -3442,7 +3517,7 @@ function _loadVideo(url, startTime, ep) {
       if (attempt !== streamAttempt || v.readyState < 3) return;
       v.oncanplay = null;
       if (startTime > 0) v.currentTime = startTime;
-      philipsPlay(v);
+      startBuffered(v, attempt);
     };
     v.addEventListener('error', function () {
       if (v.getAttribute('src') === url) failed('Ошибка встроенного плеера');
@@ -3597,6 +3672,7 @@ function selectQual(key) {
   var v = $('vid');
   var savedTime = v.currentTime;
   currentQual = key;
+  if (_isPhilipsDevice) Store.set('philips_quality', key);
   $('pcQual').textContent = QUAL_LABELS[key];
   closeQualMenu();
   var url = currentEp[key];
@@ -3616,8 +3692,8 @@ function selectQual(key) {
 }
 function buildQualBtn(ep) {
   var quals = getAvailableQuals(ep);
-  // default: highest available
-  currentQual = quals[0] || null;
+  var preferred = _isPhilipsDevice ? Store.get('philips_quality', 'hls_720') : null;
+  currentQual = quals.includes(preferred) ? preferred : _isPhilipsDevice && quals.includes('hls_720') ? 'hls_720' : quals[0] || null;
   $('pcQual').textContent = currentQual ? QUAL_LABELS[currentQual] : '—';
   $('pcQual').style.display = quals.length >= 2 ? '' : 'none';
 }
