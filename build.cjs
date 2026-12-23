@@ -10,6 +10,36 @@ async function build(){
  html=html.replace('  // default: highest available\n  currentQual=quals[0]||null;',`  const preferred=_isPhilipsDevice?Store.get('philips_quality','hls_720'):null;
   currentQual=quals.includes(preferred)?preferred:(_isPhilipsDevice&&quals.includes('hls_720')?'hls_720':quals[0]||null);`);
  html=html.replace('  currentQual=key;', "  currentQual=key;\n  if(_isPhilipsDevice)Store.set('philips_quality',key);");
+ // Keep overlapping TV cards attached while the horizontal window moves.
+ html=html.replace('<head>', '<head><link rel="preconnect" href="https://aniliberty.top">');
+ html=html.replace("row.winStart=start;\n  track.innerHTML='';",`row.winStart=start;
+  const kept=new Map();
+  for(const node of Array.from(track.children)){
+    const index=Number(node.dataset.ci);
+    if(index>=start && index<end && node._r===list[index])kept.set(index,node);
+    else node.remove();
+  }`).replace('track.appendChild(sp);','track.insertBefore(sp,track.firstChild);')
+ .replace('for(let i=start;i<end;i++){\n    const r=list[i];\n    const el=makeCard',`let cursor=start>0?track.firstChild.nextSibling:track.firstChild;
+  for(let i=start;i<end;i++){
+    const r=list[i];
+    if(kept.has(i)){cursor=kept.get(i).nextSibling;continue;}
+    const el=makeCard`)
+ .replace('    track.appendChild(el);\n  }\n  const remaining=',`    if(_isPhilipsDevice && rowI===0 && i<Math.ceil(innerWidth/170)){
+      const img=el.querySelector('.c-img');
+      if(img)img.loading='eager';
+    }
+    track.insertBefore(el,cursor);
+  }
+  const remaining=`)
+ .replace("    if(card) card.classList.add('foc');",`    if(card) card.classList.add('foc');
+    if(_isPhilipsDevice && card){
+      let next=card;
+      for(let n=0;next && n<Math.ceil(innerWidth/170);n++,next=next.nextElementSibling){
+        const img=next.querySelector('.c-img');
+        if(img && img.loading!=='eager')img.loading='eager';
+      }
+    }`);
+ if(!html.includes('track.insertBefore(el,cursor)')||!html.includes('let cursor=start>0'))throw Error('Card window patch failed');
  // An unfiltered catalog must include older and announced releases too.
  html=html.replaceAll('window.yearState={from:2000,to:YEAR_MAX}', 'window.yearState={from:null,to:null}');
  html=html.replace('const YEAR_MIN=1990,', 'const YEAR_MIN=1900,');
@@ -97,7 +127,7 @@ const _isTizen=_isSamsung||_isPhilips;`);
  const result=await babel.transformAsync(match[1],{presets:[[preset,{targets:{chrome:'38'},modules:false,useBuiltIns:false}]],comments:true});
  fs.writeFileSync(path.join(out,'js/app.js'),result.code);
  fs.copyFileSync(path.join(root,'philips-boot.js'),path.join(out,'js/boot.js'));
- html=html.replace(match[0],'<script src="js/boot.js?v=126"></script>\n<script src="js/polyfills.js?v=112" onerror="philipsBoot.fail(\'Не загрузились polyfills.js\')"></script>\n<script src="js/app.js?v=126" onerror="philipsBoot.fail(\'Не загрузился app.js\')"></script>');
+ html=html.replace(match[0],'<script src="js/boot.js?v=127"></script>\n<script src="js/polyfills.js?v=112" onerror="philipsBoot.fail(\'Не загрузились polyfills.js\')"></script>\n<script src="js/app.js?v=127" onerror="philipsBoot.fail(\'Не загрузился app.js\')"></script>');
  html=html.replace('</style>', `
 /* Older SAPHI engines: readable layouts without CSS Grid or flex gap. */
 @supports not (display:grid){
@@ -165,7 +195,7 @@ html.philips-tv .ply-back-btn{top:20px;left:4%;}
 html.philips-tv #skipBtn{right:4%;bottom:235px;}
 html.philips-tv #skipNextBtn{right:4%;bottom:285px;}
 </style>`);
- html=html.replace('<script src="js/app.js?v=126"', `<script>var gapTest=document.createElement('div');gapTest.style.cssText='display:flex;flex-direction:column;row-gap:1px;position:absolute';gapTest.appendChild(document.createElement('div'));gapTest.appendChild(document.createElement('div'));document.body.appendChild(gapTest);if(gapTest.scrollHeight!==1)document.documentElement.className+=' legacy-gap';gapTest.parentNode.removeChild(gapTest);</script>\n<script src="js/app.js?v=126"`);
+ html=html.replace('<script src="js/app.js?v=127"', `<script>var gapTest=document.createElement('div');gapTest.style.cssText='display:flex;flex-direction:column;row-gap:1px;position:absolute';gapTest.appendChild(document.createElement('div'));gapTest.appendChild(document.createElement('div'));document.body.appendChild(gapTest);if(gapTest.scrollHeight!==1)document.documentElement.className+=' legacy-gap';gapTest.parentNode.removeChild(gapTest);</script>\n<script src="js/app.js?v=127"`);
  // Resolve CSS variables for engines predating custom properties.
  const vars={};html.replace(/--([\w-]+):([^;}]+)/g,(_,k,v)=>{if(!(k in vars))vars[k]=v;return _;});
  html=html.replace(/var\(--([\w-]+)\)/g,(m,k)=>vars[k]||m);

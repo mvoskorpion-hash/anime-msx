@@ -366,7 +366,7 @@ function _api() {
   _api = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee3(path) {
     var opts,
       headers,
-      _i2,
+      _i3,
       _arr,
       base,
       r,
@@ -383,13 +383,13 @@ function _api() {
             'Content-Type': 'application/json'
           };
           if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
-          _i2 = 0, _arr = [BASE, BASE2];
+          _i3 = 0, _arr = [BASE, BASE2];
         case 1:
-          if (!(_i2 < _arr.length)) {
+          if (!(_i3 < _arr.length)) {
             _context3.n = 11;
             break;
           }
-          base = _arr[_i2];
+          base = _arr[_i3];
           _context3.p = 2;
           _context3.n = 3;
           return philipsRequest(base + path, {
@@ -443,7 +443,7 @@ function _api() {
           if (window.philipsBoot) philipsBoot.apiError(_t3.message);
           throw _t3;
         case 10:
-          _i2++;
+          _i3++;
           _context3.n = 1;
           break;
         case 11:
@@ -574,7 +574,7 @@ function pushAllTimecodes() {
 // API requires type_of_collection as required param — must fetch each type separately
 function _pushAllTimecodes() {
   _pushAllTimecodes = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee6() {
-    var batch, i, k, v, parts, epId, _i3, _t6;
+    var batch, i, k, v, parts, epId, _i4, _t6;
     return _regenerator().w(function (_context6) {
       while (1) switch (_context6.p = _context6.n) {
         case 0:
@@ -622,9 +622,9 @@ function _pushAllTimecodes() {
           }
           return _context6.a(2);
         case 6:
-          _i3 = 0;
+          _i4 = 0;
         case 7:
-          if (!(_i3 < batch.length)) {
+          if (!(_i4 < batch.length)) {
             _context6.n = 12;
             break;
           }
@@ -632,7 +632,7 @@ function _pushAllTimecodes() {
           _context6.n = 9;
           return api('/accounts/users/me/views/timecodes', {
             method: 'POST',
-            body: JSON.stringify(batch.slice(_i3, _i3 + 50))
+            body: JSON.stringify(batch.slice(_i4, _i4 + 50))
           });
         case 9:
           _context6.n = 11;
@@ -641,7 +641,7 @@ function _pushAllTimecodes() {
           _context6.p = 10;
           _t6 = _context6.v;
         case 11:
-          _i3 += 50;
+          _i4 += 50;
           _context6.n = 7;
           break;
         case 12:
@@ -656,7 +656,7 @@ function syncCollFromAPI() {
 } // ── Push all local collections to API (migration on login) ───────────
 function _syncCollFromAPI() {
   _syncCollFromAPI = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee7() {
-    var c, fresh, anySuccess, favPage, favs, list, typeMap, _loop5, _i4, _typeMap, _t8;
+    var c, fresh, anySuccess, favPage, favs, list, typeMap, _loop5, _i5, _typeMap, _t8;
     return _regenerator().w(function (_context8) {
       while (1) switch (_context8.p = _context8.n) {
         case 0:
@@ -725,7 +725,7 @@ function _syncCollFromAPI() {
             return _regenerator().w(function (_context7) {
               while (1) switch (_context7.p = _context7.n) {
                 case 0:
-                  _typeMap$_i = _slicedToArray(_typeMap[_i4], 2), apiType = _typeMap$_i[0], localType = _typeMap$_i[1];
+                  _typeMap$_i = _slicedToArray(_typeMap[_i5], 2), apiType = _typeMap$_i[0], localType = _typeMap$_i[1];
                   _context7.p = 1;
                   page = 1;
                   pageSize = 50;
@@ -779,15 +779,15 @@ function _syncCollFromAPI() {
               }
             }, _loop5, null, [[1, 7]]);
           });
-          _i4 = 0, _typeMap = typeMap;
+          _i5 = 0, _typeMap = typeMap;
         case 10:
-          if (!(_i4 < _typeMap.length)) {
+          if (!(_i5 < _typeMap.length)) {
             _context8.n = 12;
             break;
           }
           return _context8.d(_regeneratorValues(_loop5()), 11);
         case 11:
-          _i4++;
+          _i5++;
           _context8.n = 10;
           break;
         case 12:
@@ -831,7 +831,7 @@ function pushAllCollections() {
 function _pushAllCollections() {
   _pushAllCollections = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee8() {
     var _c$favorites;
-    var c, _loop6, _i5, _Object$entries, _t0;
+    var c, _loop6, _i6, _Object$entries, _t0;
     return _regenerator().w(function (_context0) {
       while (1) switch (_context0.p = _context0.n) {
         case 0:
@@ -869,7 +869,7 @@ function _pushAllCollections() {
             return _regenerator().w(function (_context9) {
               while (1) switch (_context9.p = _context9.n) {
                 case 0:
-                  _Object$entries$_i = _slicedToArray(_Object$entries[_i5], 2), local = _Object$entries$_i[0], apiType = _Object$entries$_i[1];
+                  _Object$entries$_i = _slicedToArray(_Object$entries[_i6], 2), local = _Object$entries$_i[0], apiType = _Object$entries$_i[1];
                   if (!(!apiType || !((_c$local = c[local]) !== null && _c$local !== void 0 && _c$local.length))) {
                     _context9.n = 1;
                     break;
@@ -898,9 +898,9 @@ function _pushAllCollections() {
               }
             }, _loop6, null, [[1, 3]]);
           });
-          _i5 = 0, _Object$entries = Object.entries(COLL_TYPE_MAP);
+          _i6 = 0, _Object$entries = Object.entries(COLL_TYPE_MAP);
         case 6:
-          if (!(_i5 < _Object$entries.length)) {
+          if (!(_i6 < _Object$entries.length)) {
             _context0.n = 9;
             break;
           }
@@ -912,7 +912,7 @@ function _pushAllCollections() {
           }
           return _context0.a(3, 8);
         case 8:
-          _i5++;
+          _i6++;
           _context0.n = 6;
           break;
         case 9:
@@ -955,7 +955,7 @@ function pushLocalOnlyCollections() {
 function _pushLocalOnlyCollections() {
   _pushLocalOnlyCollections = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee0() {
     var _c$favorites2;
-    var c, _loop7, _i6, _Object$entries2, _t10;
+    var c, _loop7, _i7, _Object$entries2, _t10;
     return _regenerator().w(function (_context11) {
       while (1) switch (_context11.p = _context11.n) {
         case 0:
@@ -993,7 +993,7 @@ function _pushLocalOnlyCollections() {
             return _regenerator().w(function (_context10) {
               while (1) switch (_context10.p = _context10.n) {
                 case 0:
-                  _Object$entries2$_i = _slicedToArray(_Object$entries2[_i6], 2), local = _Object$entries2$_i[0], apiType = _Object$entries2$_i[1];
+                  _Object$entries2$_i = _slicedToArray(_Object$entries2[_i7], 2), local = _Object$entries2$_i[0], apiType = _Object$entries2$_i[1];
                   if (!(!apiType || !((_c$local2 = c[local]) !== null && _c$local2 !== void 0 && _c$local2.length))) {
                     _context10.n = 1;
                     break;
@@ -1022,9 +1022,9 @@ function _pushLocalOnlyCollections() {
               }
             }, _loop7, null, [[1, 3]]);
           });
-          _i6 = 0, _Object$entries2 = Object.entries(COLL_TYPE_MAP);
+          _i7 = 0, _Object$entries2 = Object.entries(COLL_TYPE_MAP);
         case 6:
-          if (!(_i6 < _Object$entries2.length)) {
+          if (!(_i7 < _Object$entries2.length)) {
             _context11.n = 9;
             break;
           }
@@ -1036,7 +1036,7 @@ function _pushLocalOnlyCollections() {
           }
           return _context11.a(3, 8);
         case 8:
-          _i6++;
+          _i7++;
           _context11.n = 6;
           break;
         case 9:
@@ -1643,27 +1643,41 @@ function renderCardWindow(rowI, focusIdx) {
   var end = Math.min(list.length, start + CARD_WIN);
   if (row.winStart === start && track.children.length) return;
   row.winStart = start;
-  track.innerHTML = '';
+  var kept = new Map();
+  for (var _i = 0, _Array$from = Array.from(track.children); _i < _Array$from.length; _i++) {
+    var node = _Array$from[_i];
+    var index = Number(node.dataset.ci);
+    if (index >= start && index < end && node._r === list[index]) kept.set(index, node);else node.remove();
+  }
   var cw = 160 + 10;
   if (start > 0) {
     var sp = document.createElement('div');
     sp.style.cssText = "width:".concat(start * cw, "px;flex-shrink:0");
-    track.appendChild(sp);
+    track.insertBefore(sp, track.firstChild);
   }
-  var _loop2 = function _loop2(_i) {
-    var r = list[_i];
+  var cursor = start > 0 ? track.firstChild.nextSibling : track.firstChild;
+  var _loop2 = function _loop2(_i2) {
+    var r = list[_i2];
+    if (kept.has(_i2)) {
+      cursor = kept.get(_i2).nextSibling;
+      return 1; // continue
+    }
     var el = makeCard(r, function () {
       activeRowI = rowI;
-      nav.ci = _i;
+      nav.ci = _i2;
       nav.rowI = rowI;
       openDetailRelease(r);
     }, false);
     el.dataset.ri = rowI;
-    el.dataset.ci = _i;
-    track.appendChild(el);
+    el.dataset.ci = _i2;
+    if (_isPhilipsDevice && rowI === 0 && _i2 < Math.ceil(innerWidth / 170)) {
+      var img = el.querySelector('.c-img');
+      if (img) img.loading = 'eager';
+    }
+    track.insertBefore(el, cursor);
   };
-  for (var _i = start; _i < end; _i++) {
-    _loop2(_i);
+  for (var _i2 = start; _i2 < end; _i2++) {
+    if (_loop2(_i2)) continue;
   }
   var remaining = list.length - end;
   if (remaining > 0) {
@@ -1756,6 +1770,13 @@ function focCard(i, rowI) {
   if (trackEl) {
     var card = trackEl.querySelector(".card[data-ci=\"".concat(i, "\"]"));
     if (card) card.classList.add('foc');
+    if (_isPhilipsDevice && card) {
+      var next = card;
+      for (var n = 0; next && n < Math.ceil(innerWidth / 170); n++, next = next.nextElementSibling) {
+        var img = next.querySelector('.c-img');
+        if (img && img.loading !== 'eager') img.loading = 'eager';
+      }
+    }
     scrollRowTo(rowI, i);
   }
   // Scroll page to row only on keyboard/TV nav, not on mouse clicks
