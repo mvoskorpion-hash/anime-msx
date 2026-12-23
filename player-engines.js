@@ -72,14 +72,24 @@ function loadEngine(id){
   }
   return pendingEngines[id];
 }
-function usePhilipsHls(video){
-  return _isPhilipsDevice && !!video.canPlayType('application/vnd.apple.mpegurl');
+function streamMode(v){
+  if(actualEngine==='native')return 'HLS ТВ';
+  if(!externalPlayer||externalPlayer.video!==v)return 'Загрузка';
+  const p=externalPlayer.player;
+  if(actualEngine==='shaka'){
+    const mode=p.getLoadMode();
+    const modes=window.shaka.Player.LoadMode;
+    if(mode===modes.MEDIA_SOURCE)return 'Shaka MSE';
+    if(mode===modes.SRC_EQUALS)return 'HLS ТВ';
+  }else if(p.tech(true) && p.tech(true).vhs)return 'Video.js VHS';
+  return v.currentSrc && !v.currentSrc.startsWith('blob:')?'HLS ТВ':'Загрузка';
 }
 function releaseExternal(){
   if(!externalPlayer)return;
   const old=externalPlayer;
   externalPlayer=null;
   clearTimeout(old.timeout);
+  old.video.onwaiting=null;
   old.video.pause();
   old.video.removeAttribute('id');
   old.original.id='vid';
@@ -91,7 +101,7 @@ function releaseExternal(){
     old.player.destroy().catch(()=>{});
   }
 }
-function createExternal(id,original,preferNative){
+function createExternal(id,original){
   const video=document.createElement('video');
   video.setAttribute('playsinline','');
   video.tabIndex=-1;
@@ -108,16 +118,14 @@ function createExternal(id,original,preferNative){
   let player;
   try{
     if(id==='videojs'){
-      const html5=preferNative
-        ? {vhs:{overrideNative:false}}
-        : {vhs:{overrideNative:true},nativeAudioTracks:false,nativeVideoTracks:false};
+      const html5={vhs:{overrideNative:true},nativeAudioTracks:false,nativeVideoTracks:false};
       player=window.videojs(video,{controls:false,autoplay:false,preload:'auto',children:['mediaLoader'],html5});
       player.el().style.cssText='position:absolute;inset:0;top:0;left:0;width:100%;height:100%;background:#000';
     }else{
       window.shaka.polyfill.installAll();
       if(!window.shaka.Player.isBrowserSupported())throw Error('Shaka unsupported');
       player=new window.shaka.Player();
-      player.configure({streaming:{preferNativeHls:preferNative,bufferingGoal:30,rebufferingGoal:5}});
+      player.configure({streaming:{preferNativeHls:false,bufferingGoal:_isPhilipsDevice?45:30,rebufferingGoal:_isPhilipsDevice?10:5}});
     }
   }catch(error){
     video.remove();original.id='vid';original.style.display='';throw error;
@@ -172,6 +180,13 @@ function startExternal(id,v,url,position,attempt,onFailure){
 let streamAttempt=0;
 let retryAction=null;
 
+let refill=null;
+function cancelBufferWait(){
+  clearTimeout(preloadTimer);
+  preloadTimer=null;
+  if(refill)$('plySpin').style.display='none';
+  refill=null;
+}
 let preloadTimer=null;
 let lastInterruption='';
 const streamInfo=document.createElement('div');
@@ -203,8 +218,7 @@ function startBuffered(v,attempt){
 let stallTimer=null;
 let stallRecoveries=0;
 function stopStreamWatch(){
-  clearTimeout(preloadTimer);
-  preloadTimer=null;
+  cancelBufferWait();
   clearInterval(stallTimer);
   stallTimer=null;
 }
@@ -217,6 +231,17 @@ function watchStream(v,attempt,startTime,recover){
   let stable=0;
   let started=false;
   let retriedSeek=false;
+  const managed=_isPhilipsDevice && externalPlayer && externalPlayer.video===v;
+  function holdForData(){
+    if(attempt!==streamAttempt||!started||refill||v.paused||v.ended||v.seeking||document.hidden)return;
+    const reserve=bufferAhead(v);
+    if(reserve===null || reserve>0.8 || v.duration-v.currentTime<1.5)return;
+    refill={time:v.currentTime,until:Date.now()+15000};
+    lastInterruption='Ожидание '+fmt(v.currentTime)+' · буфер '+reserve.toFixed(1)+' с';
+    v.pause();
+    $('plySpin').style.display='flex';
+  }
+  if(managed)v.onwaiting=holdForData;
   stallTimer=setInterval(()=>{
     if(attempt!==streamAttempt){stopStreamWatch();return;}
     const time=v.currentTime;
@@ -224,6 +249,19 @@ function watchStream(v,attempt,startTime,recover){
     const frames=quality && quality.totalVideoFrames ?
       quality.totalVideoFrames-(quality.droppedVideoFrames||0) : (v.webkitDecodedFrameCount||0);
     if(_isPhilipsDevice){
+      if(managed){
+        if(refill && (!v.paused||v.ended||v.seeking||Math.abs(time-refill.time)>0.5))cancelBufferWait();
+        if(refill && !document.hidden){
+          const goal=v.duration>0?Math.min(10,v.duration-time):10;
+          const ready=(bufferAhead(v)||0)>=goal-0.1 && v.readyState>=3;
+          if(ready||Date.now()>=refill.until){
+            const position=refill.time;
+            cancelBufferWait();
+            if(!ready && v.readyState<3){stopStreamWatch();recover(position,false);return;}
+            philipsPlay(v);
+          }
+        }else if(!refill)holdForData();
+      }
       const ahead=bufferAhead(v);
       const reserve=ahead===null?'—':ahead.toFixed(1)+' с';
       const drops=quality && quality.totalVideoFrames?quality.droppedVideoFrames:v.webkitDroppedFrameCount;
@@ -234,8 +272,8 @@ function watchStream(v,attempt,startTime,recover){
       if(gap && !stalled && !frozenTicks){
         lastInterruption='Сбой '+fmt(time)+' · буфер '+reserve+' · кадров '+(delta===null?'—':delta);
       }
-      const state=preloadTimer?'Накопление':v.seeking?'Перемотка':v.paused?'Пауза':v.readyState<3?'Ожидание':'Просмотр';
-      streamInfo.textContent=state+' · Буфер '+reserve+' · Кадров за замер '+(delta===null?'—':delta)+
+      const state=(refill||preloadTimer)?'Накопление':v.seeking?'Перемотка':v.paused?'Пауза':v.readyState<3?'Ожидание':'Просмотр';
+      streamInfo.textContent=streamMode(v)+' · '+state+' · Буфер '+reserve+' · Кадров за замер '+(delta===null?'—':delta)+
         ' · Пропущено '+(typeof drops==='number'?drops:'—')+(lastInterruption?'  |  '+lastInterruption:'');
       streamInfo.style.display='block';
     }
@@ -332,19 +370,19 @@ function loadVideo(url,startTime,ep){
     }
     $('plySpin').style.display='flex';
     if(engine==='native'){
-      if(nativeAvailable)_loadVideo(url,position,ep,engine,false,next);
+      if(nativeAvailable)_loadVideo(url,position,ep,engine,next);
       else next(position,'Встроенный плеер недоступен');
       return;
     }
     loadEngine(engine).then(()=>{
-      if(ticket===streamAttempt)_loadVideo(url,position,ep,engine,false,next);
+      if(ticket===streamAttempt)_loadVideo(url,position,ep,engine,next);
     },()=>{
       if(ticket===streamAttempt)next(position,'Плеер не загрузился');
     });
   }
   next(startTime);
 }
-function _loadVideo(url,startTime,ep,engine='native',softwareOnly=false,next){
+function _loadVideo(url,startTime,ep,engine='native',next){
   stopStreamWatch();
   clearTimeout(saveTimer);
   saveTimer=null;
@@ -352,12 +390,10 @@ function _loadVideo(url,startTime,ep,engine='native',softwareOnly=false,next){
   releaseExternal();
   let v=$('vid');
   const external=engine!=='native';
-  const preferNative=external&&!softwareOnly&&usePhilipsHls(v);
   function failed(reason){
     if(attempt!==streamAttempt)return;
     const position=v.currentTime||startTime||0;
-    if(preferNative)_loadVideo(url,position,ep,engine,true,next);
-    else next(position,reason);
+    next(position,reason);
   }
   function recover(position,frozen){
     if(attempt!==streamAttempt)return;
@@ -367,13 +403,13 @@ function _loadVideo(url,startTime,ep,engine='native',softwareOnly=false,next){
       return;
     }
     $('plySpin').style.display='flex';
-    _loadVideo(url,position,ep,engine,softwareOnly||(frozen&&preferNative),next);
+    _loadVideo(url,position,ep,engine,next);
   }
   actualEngine=engine;
   updateEngineLabel();
   if(external){
     try{
-      v=createExternal(engine,v,preferNative);
+      v=createExternal(engine,v);
       startExternal(engine,v,url,startTime,attempt,failed);
     }catch(error){failed('Плеер недоступен');return;}
   }else{
