@@ -102,6 +102,7 @@ function releaseExternal(){
   }
 }
 function createExternal(id,original){
+  const nativeHls=_isPhilipsDevice && !!original.canPlayType('application/vnd.apple.mpegurl');
   const video=document.createElement('video');
   video.setAttribute('playsinline','');
   video.tabIndex=-1;
@@ -118,14 +119,16 @@ function createExternal(id,original){
   let player;
   try{
     if(id==='videojs'){
-      const html5={vhs:{overrideNative:true},nativeAudioTracks:false,nativeVideoTracks:false};
+      const html5=nativeHls
+        ? {vhs:{overrideNative:false}}
+        : {vhs:{overrideNative:true},nativeAudioTracks:false,nativeVideoTracks:false};
       player=window.videojs(video,{controls:false,autoplay:false,preload:'auto',children:['mediaLoader'],html5});
       player.el().style.cssText='position:absolute;inset:0;top:0;left:0;width:100%;height:100%;background:#000';
     }else{
       window.shaka.polyfill.installAll();
       if(!window.shaka.Player.isBrowserSupported())throw Error('Shaka unsupported');
       player=new window.shaka.Player();
-      player.configure({streaming:{preferNativeHls:false,bufferingGoal:_isPhilipsDevice?45:30,rebufferingGoal:_isPhilipsDevice?10:5}});
+      player.configure({streaming:{preferNativeHls:nativeHls,bufferingGoal:_isPhilipsDevice?45:30,rebufferingGoal:_isPhilipsDevice?10:5}});
     }
   }catch(error){
     video.remove();original.id='vid';original.style.display='';throw error;

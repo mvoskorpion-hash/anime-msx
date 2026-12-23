@@ -3202,6 +3202,7 @@ function releaseExternal() {
   }
 }
 function createExternal(id, original) {
+  var nativeHls = _isPhilipsDevice && !!original.canPlayType('application/vnd.apple.mpegurl');
   var video = document.createElement('video');
   video.setAttribute('playsinline', '');
   video.tabIndex = -1;
@@ -3218,7 +3219,11 @@ function createExternal(id, original) {
   var player;
   try {
     if (id === 'videojs') {
-      var html5 = {
+      var html5 = nativeHls ? {
+        vhs: {
+          overrideNative: false
+        }
+      } : {
         vhs: {
           overrideNative: true
         },
@@ -3239,7 +3244,7 @@ function createExternal(id, original) {
       player = new window.shaka.Player();
       player.configure({
         streaming: {
-          preferNativeHls: false,
+          preferNativeHls: nativeHls,
           bufferingGoal: _isPhilipsDevice ? 45 : 30,
           rebufferingGoal: _isPhilipsDevice ? 10 : 5
         }
