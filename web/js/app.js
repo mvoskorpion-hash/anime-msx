@@ -3420,7 +3420,8 @@ function watchStream(v, attempt, startTime, recover) {
     presentationSamples = 0;
   }
   function onSeek() {
-    cancelBufferWait();
+    // A resume seek belongs to the initial preload; cancel only a refill.
+    if (refill) cancelBufferWait();
     resetPresentation();
     frameTime = v.currentTime;
     lastTime = lastFrames = null;
