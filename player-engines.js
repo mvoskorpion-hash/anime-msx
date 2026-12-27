@@ -195,8 +195,8 @@ let lastInterruption='';
 const streamInfo=document.createElement('div');
 streamInfo.style.cssText='font-size:16px;line-height:1.4;color:#fff;margin-bottom:8px;display:none';
 $('plyBar').parentNode.insertBefore(streamInfo,$('plyBar'));
-function bufferAhead(v){
-  const ranges=v.buffered,t=v.currentTime;
+function bufferAhead(v,t=v.currentTime){
+  const ranges=v.buffered;
   if(!ranges||!ranges.length)return null;
   for(let i=0;i<ranges.length;i++){
     if(ranges.start(i)<=t+0.05 && ranges.end(i)>=t)return ranges.end(i)-t;
@@ -219,11 +219,13 @@ function startBuffered(v,attempt){
   check();
 }
 let stallTimer=null;
+let stopFrameWatch=null;
 let stallRecoveries=0;
 function stopStreamWatch(){
   cancelBufferWait();
   clearInterval(stallTimer);
   stallTimer=null;
+  if(stopFrameWatch){const cleanup=stopFrameWatch;stopFrameWatch=null;cleanup();}
 }
 function watchStream(v,attempt,startTime,recover){
   let lastTime=null;
@@ -235,43 +237,100 @@ function watchStream(v,attempt,startTime,recover){
   let started=false;
   let retriedSeek=false;
   const managed=_isPhilipsDevice && externalPlayer && externalPlayer.video===v;
-  function holdForData(){
+  let presentedTime=null, lastPresentedTime=null, presentationSamples=0, presentationTrusted=false, frameRequest=null, frameEpoch=0, watching=true;
+  // Sample an actually presented frame, not just the media clock; one request per watchdog tick.
+  function sampleFrame(){
+    if(!_isPhilipsDevice || !watching || frameRequest!==null || typeof v.requestVideoFrameCallback!=='function')return;
+    try{
+      const epoch=frameEpoch;
+      frameRequest=v.requestVideoFrameCallback((now,metadata)=>{
+        if(epoch!==frameEpoch)return;
+        frameRequest=null;
+        if(!watching || attempt!==streamAttempt || document.hidden || v.seeking || v.paused || v.ended)return;
+        if(metadata && typeof metadata.mediaTime==='number' && isFinite(metadata.mediaTime)){
+          presentedTime=metadata.mediaTime;
+          if(++presentationSamples>=2)presentationTrusted=true;
+        }
+      });
+    }catch(error){frameRequest=null;}
+  }
+  function resetPresentation(){
+    frameEpoch++;
+    if(frameRequest!==null && typeof v.cancelVideoFrameCallback==='function'){
+      try{v.cancelVideoFrameCallback(frameRequest);}catch(error){}
+    }
+    frameRequest=null;presentedTime=lastPresentedTime=null;presentationSamples=0;
+  }
+  function onSeek(){
+    cancelBufferWait();resetPresentation();
+    frameTime=v.currentTime;
+    lastTime=lastFrames=null;frozenTicks=stalled=stable=0;
+  }
+  function onWait(){holdForData(true);}
+  if(_isPhilipsDevice){
+    if(v.addEventListener)v.addEventListener('seeking',onSeek);
+    v.onwaiting=onWait;
+    stopFrameWatch=()=>{
+      watching=false;resetPresentation();
+      if(v.onwaiting===onWait)v.onwaiting=null;
+      if(v.removeEventListener)v.removeEventListener('seeking',onSeek);
+    };
+  }
+  sampleFrame();
+  function holdForData(waiting=false){
     if(attempt!==streamAttempt||!started||refill||v.paused||v.ended||v.seeking||document.hidden)return;
     const reserve=bufferAhead(v);
-    if(reserve===null || reserve>0.8 || v.duration-v.currentTime<1.5)return;
-    refill={time:v.currentTime,until:Date.now()+15000};
-    lastInterruption='Ожидание '+fmt(v.currentTime)+' · буфер '+reserve.toFixed(1)+' с';
+    // Native HLS: respond to real waiting events, not a possibly stale buffer estimate.
+    if(!managed && !waiting)return;
+    if(v.duration-v.currentTime<1.5)return;
+    const low=reserve!==null && reserve<=0.8;
+    if(!low && !(waiting && v.readyState<3))return;
+    const clock=v.currentTime;
+    const behind=waiting || reserve===0 || v.readyState<2;
+    const position=behind && lastTime!==null ? Math.max(0,Math.min(clock,frameTime)) : clock;
+    refill={time:position,until:Date.now()+15000};
+    lastInterruption='Ожидание '+fmt(v.currentTime)+' · буфер '+(reserve===null?'-':reserve.toFixed(1))+' с';
     v.pause();
     $('plySpin').style.display='flex';
   }
-  if(managed)v.onwaiting=holdForData;
   stallTimer=setInterval(()=>{
     if(attempt!==streamAttempt){stopStreamWatch();return;}
     const time=v.currentTime;
-    const quality=v.getVideoPlaybackQuality && v.getVideoPlaybackQuality();
+    let quality=null;
+    try{quality=v.getVideoPlaybackQuality && v.getVideoPlaybackQuality();}catch(error){}
     const frames=quality && quality.totalVideoFrames ?
-      quality.totalVideoFrames-(quality.droppedVideoFrames||0) : (v.webkitDecodedFrameCount||0);
+      Math.max(0,quality.totalVideoFrames-(quality.droppedVideoFrames||0)) :
+      Math.max(0,(v.webkitDecodedFrameCount||0)-(v.webkitDroppedFrameCount||0));
+    const sampled=presentationTrusted;
+    const frameCounterAvailable=!!(quality && quality.totalVideoFrames || v.webkitDecodedFrameCount);
+    sampleFrame();
     if(_isPhilipsDevice){
-      if(managed){
-        if(refill && (!v.paused||v.ended||v.seeking||Math.abs(time-refill.time)>0.5))cancelBufferWait();
+      if(managed||refill){
+        if(refill && (!v.paused||v.ended||v.seeking))cancelBufferWait();
         if(refill && !document.hidden){
-          const goal=v.duration>0?Math.min(10,v.duration-time):10;
-          const ready=(bufferAhead(v)||0)>=goal-0.1 && v.readyState>=3;
+          const goal=v.duration>0?Math.min(10,v.duration-refill.time):10;
+          const ready=(bufferAhead(v,refill.time)||0)>=goal-0.1 && v.readyState>=3;
           if(ready||Date.now()>=refill.until){
             const position=refill.time;
             cancelBufferWait();
-            if(!ready && v.readyState<3){stopStreamWatch();recover(position,false);return;}
+            const atResume=bufferAhead(v,position);
+            if(!ready && (v.readyState<3 || (atResume!==null && atResume<0.2))){stopStreamWatch();recover(position,false);return;}
+            if(Math.abs(v.currentTime-position)>0.15){
+              try{v.currentTime=position;}catch(error){stopStreamWatch();recover(position,true);return;}
+            }
+            resetPresentation();lastTime=lastFrames=null;frozenTicks=stalled=stable=0;
             philipsPlay(v);
+            return;
           }
-        }else if(!refill)holdForData();
+        }else if(managed && !refill)holdForData();
       }
       const ahead=bufferAhead(v);
       const reserve=ahead===null?'—':ahead.toFixed(1)+' с';
       const drops=quality && quality.totalVideoFrames?quality.droppedVideoFrames:v.webkitDroppedFrameCount;
-      const delta=frames && lastFrames!==null?Math.max(0,frames-lastFrames):null;
+      const delta=frameCounterAvailable && lastFrames!==null?Math.max(0,frames-lastFrames):null;
       const active=!document.hidden&&!v.paused&&!v.seeking&&!v.ended;
       const gap=active && started && lastTime!==null && time>=lastTime && time-lastTime<2 &&
-        (time-lastTime<0.05 || delta===0 || v.readyState<2);
+        (time-lastTime<0.05 || (sampled?presentedTime===lastPresentedTime:delta===0) || v.readyState<2);
       if(gap && !stalled && !frozenTicks){
         lastInterruption='Сбой '+fmt(time)+' · буфер '+reserve+' · кадров '+(delta===null?'—':delta);
       }
@@ -284,16 +343,19 @@ function watchStream(v,attempt,startTime,recover){
     if(document.hidden||v.ended||v.seeking||(v.paused&&!pendingStart)){
       stalled=stable=frozenTicks=0;
       lastTime=lastFrames=null;
+      resetPresentation();
       return;
     }
     const advancing=lastTime!==null && time>lastTime+0.05;
     // Some TV decoders expose no frame counters while the media clock runs.
     const ranges=v.buffered;
     const pastBuffer=ranges && ranges.length && time>ranges.end(ranges.length-1)+0.15;
-    const starved=started && !frames && (v.readyState<2 || pastBuffer);
-    const unchanged=starved || (frames>0 && frames===lastFrames);
+    const noData=v.readyState<2 || (pastBuffer && (!frameCounterAvailable || v.readyState<3)) || (_isPhilipsDevice && v.readyState<3 && bufferAhead(v)===0);
+    // Starvation is evidence even if the decoder's frame counter keeps increasing.
+    const starved=started && (_isPhilipsDevice || !frames) && noData && (!sampled || presentedTime===lastPresentedTime);
+    const unchanged=starved || (sampled?presentedTime===lastPresentedTime:frameCounterAvailable && frames===lastFrames);
     if(!unchanged || time<lastTime){
-      frameTime=time;
+      frameTime=sampled && presentedTime!==null?Math.max(0,Math.min(time,presentedTime)):time;
       frozenTicks=0;
     }else if(advancing){
       frozenTicks++;
@@ -301,6 +363,7 @@ function watchStream(v,attempt,startTime,recover){
     const frozen=frozenTicks>0;
     lastTime=time;
     lastFrames=frames;
+    lastPresentedTime=presentedTime;
     if(advancing&&!frozen){
       started=true;
       stalled=0;
