@@ -3089,6 +3089,7 @@ var engineFiles = {
   shaka: 'shaka-player@4.16.59',
   videojs: 'video.js@8.24.2'
 };
+if (_isPhilips) delete engineNames.shaka;
 var playerEngine = Store.get('philips_player', 'auto');
 if (!Object.keys(engineNames).includes(playerEngine)) {
   playerEngine = 'auto';
@@ -3102,7 +3103,7 @@ function updateEngineLabel() {
 }
 function chooseEngine(id) {
   closeQualMenu();
-  if (!currentEp) return;
+  if (!currentEp || !Object.keys(engineNames).includes(id)) return;
   var v = $('vid'),
     position = v.currentTime || 0;
   playerEngine = id;
@@ -3120,7 +3121,7 @@ function openEngineMenu() {
   if (!currentEp) return;
   var menu = $('plyQualMenu');
   menu.innerHTML = '';
-  var names = Object.keys(engineNames);
+  var names = _isPhilips ? ['auto', 'videojs', 'native'] : Object.keys(engineNames);
   nav.plyQualI = names.indexOf(playerEngine);
   names.forEach(function (id) {
     var button = document.createElement('button');
@@ -3219,11 +3220,7 @@ function createExternal(id, original) {
   var player;
   try {
     if (id === 'videojs') {
-      var html5 = nativeHls ? {
-        vhs: {
-          overrideNative: false
-        }
-      } : {
+      var html5 = {
         vhs: {
           overrideNative: true
         },
@@ -3605,9 +3602,9 @@ function loadVideo(url, startTime, ep) {
   resetStream();
   episodeCaption = $('plyEpL').textContent;
   var nativeAvailable = $('vid').canPlayType('application/vnd.apple.mpegurl') || _isSamsung;
-  var engines = playerEngine === 'auto' ? ['shaka', 'videojs'] : [playerEngine];
+  var engines = playerEngine === 'auto' ? _isPhilips ? ['videojs'] : ['shaka', 'videojs'] : [playerEngine];
   if (playerEngine === 'auto' && nativeAvailable) {
-    if (_isPhilipsDevice || _isSamsung) engines.unshift('native');else engines.push('native');
+    if (_isSamsung && !_isPhilips) engines.unshift('native');else engines.push('native');
   }
   function next(position, reason) {
     var engine = engines.shift();

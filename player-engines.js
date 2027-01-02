@@ -1,5 +1,6 @@
 const engineNames={auto:'Авто',native:'Встроенный',shaka:'Shaka Player',videojs:'Video.js'};
 const engineFiles={shaka:'shaka-player@4.16.59',videojs:'video.js@8.24.2'};
+if(_isPhilips)delete engineNames.shaka;
 let playerEngine=Store.get('philips_player','auto');
 if(!Object.keys(engineNames).includes(playerEngine)){
   playerEngine='auto';
@@ -14,7 +15,7 @@ function updateEngineLabel(){
 }
 function chooseEngine(id){
   closeQualMenu();
-  if(!currentEp)return;
+  if(!currentEp||!Object.keys(engineNames).includes(id))return;
   const v=$('vid'), position=v.currentTime||0;
   playerEngine=id;
   actualEngine=null;
@@ -31,7 +32,7 @@ function openEngineMenu(){
   if(!currentEp)return;
   const menu=$('plyQualMenu');
   menu.innerHTML='';
-  const names=Object.keys(engineNames);
+  const names=_isPhilips?['auto','videojs','native']:Object.keys(engineNames);
   nav.plyQualI=names.indexOf(playerEngine);
   names.forEach(id=>{
     const button=document.createElement('button');
@@ -119,9 +120,7 @@ function createExternal(id,original){
   let player;
   try{
     if(id==='videojs'){
-      const html5=nativeHls
-        ? {vhs:{overrideNative:false}}
-        : {vhs:{overrideNative:true},nativeAudioTracks:false,nativeVideoTracks:false};
+      const html5={vhs:{overrideNative:true},nativeAudioTracks:false,nativeVideoTracks:false};
       player=window.videojs(video,{controls:false,autoplay:false,preload:'auto',children:['mediaLoader'],html5});
       player.el().style.cssText='position:absolute;inset:0;top:0;left:0;width:100%;height:100%;background:#000';
     }else{
@@ -421,9 +420,9 @@ function loadVideo(url,startTime,ep){
   resetStream();
   episodeCaption=$('plyEpL').textContent;
   const nativeAvailable=$('vid').canPlayType('application/vnd.apple.mpegurl')||_isSamsung;
-  const engines=playerEngine==='auto'?['shaka','videojs']:[playerEngine];
+  const engines=playerEngine==='auto'?(_isPhilips?['videojs']:['shaka','videojs']):[playerEngine];
   if(playerEngine==='auto'&&nativeAvailable){
-    if(_isPhilipsDevice||_isSamsung)engines.unshift('native');
+    if(_isSamsung&&!_isPhilips)engines.unshift('native');
     else engines.push('native');
   }
   function next(position,reason){
